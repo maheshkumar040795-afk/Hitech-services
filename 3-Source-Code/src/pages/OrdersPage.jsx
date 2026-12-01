@@ -215,7 +215,7 @@ function OrderFormModal({ order, techs, onClose, onSaved, jobType = 'INSTALLATIO
             <input className="input pl-9" inputMode="url" placeholder="https://maps.app.goo.gl/…" value={f.location_url} onChange={set('location_url')} /></div>
         </Field></div>
         {editing && 'region' in order && (
-          <div className="sm:col-span-2"><Field label="Rate region" hint="Decides the technician rate in Rate Config. Set from the pin code (600xxx = Chennai) unless you change it.">
+          <div className="sm:col-span-2"><Field label="Rate region" hint="Only for technicians with no tariff: picks the Chennai or Outside default tariff. Set from the pin code (600xxx = Chennai) unless you change it.">
             <select className="input" value={f.region} onChange={set('region')}>
               <option value="CHENNAI">Within Chennai</option><option value="OUTSIDE">Outside Chennai</option>
             </select></Field></div>

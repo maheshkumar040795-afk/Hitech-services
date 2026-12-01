@@ -370,3 +370,18 @@ No SQL to run. The office web app stays in English.
 - **Hitech Ops (office) on iPhone / installed app:** the header (with the ☰ menu) now starts below the phone's status bar; a dark strip sits behind the clock / battery, and the side menu opens below it too.
 - **HT Jobs:** the top of the header is a clean dark colour (no blurred colour patches behind the status bar).
 - **Photos required:** `PHOTOS_REQUIRED: true` in `1-Website/config.js` — a job cannot be marked completed without at least 1 installation photo (also works offline: the photo waits on the phone and uploads later). Set it back to `false` to make photos optional.
+
+## Update — Dec 2026 (1): Tariffs
+
+**Run once:** `2-Supabase-Setup/update-2026-12-tariffs.sql` in Supabase → SQL Editor (after the Nov updates).
+
+- **Rate Config** is now a table: items (AC, Fridge, Washing Machine, TV 32 inch, TV 43 inch …) × tariffs (Tariff 1, Tariff 2 …).
+  *Add tariff* makes a new column (optionally copying another tariff's rates). Click a tariff name to rename, set it as default, or delete it (password).
+  Installation and Repair rates each have their own items; both use the same tariffs.
+- **Technicians:** Edit → *Tariff*. The card shows the tariff. Export has a Tariff column.
+  The **Template** has a TARIFF column with a **dropdown of the current tariffs** (from a hidden "Lists" sheet — add a tariff, download the template again).
+  **Import:** new technicians get the tariff; for technicians who already exist, the TARIFF column updates only their tariff.
+- **Pay:** a completed job earns the rate of the technician's tariff for the installed item.
+  A technician with **no tariff** gets the tariff marked *Chennai default* for 600xxx pin codes and *Outside default* for other pin codes (the old rule).
+- **First run:** old *Within Chennai* rates → **Tariff 1** (Chennai default), old *Outside Chennai* rates → **Tariff 2** (Outside default). Nobody's pay changes until you put technicians on tariffs.
+- After changing a technician's tariff or a rate, use **Apply rates to this month's completed jobs** to update jobs already completed this month.

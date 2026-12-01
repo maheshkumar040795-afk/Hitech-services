@@ -147,3 +147,44 @@ export async function fetchGoogleSheet(link, viaFunction) {
   if (!isXlsx(buf)) throw new Error('Google did not return a sheet. Check that it is shared as "Anyone with the link".')
   return buf
 }
+
+/**
+ * Download a one-sheet template where some columns are DROPDOWNS in Excel / Google Sheets.
+ * dropdowns: { 'TARIFF': ['Tariff 1', 'Tariff 2'] } — header name → allowed values.
+ * The values live on a second sheet "Lists" (so any number of tariffs works); the cells
+ * below the header get an Excel list validation pointing at it.
+ */
+export async function downloadTemplateWithDropdowns(filename, sheetName, rows, dropdowns, widths) {
+  const { unzipSync, zipSync, strToU8, strFromU8 } = await import('fflate')
+  const header = Object.keys(rows[0])
+  const wb = XLSX.utils.book_new()
+  const ws = XLSX.utils.json_to_sheet(rows, { header })
+  ws['!cols'] = header.map((k, i) => ({ wch: widths?.[i] || Math.max(k.length + 2, 14) }))
+  XLSX.utils.book_append_sheet(wb, ws, sheetName)
+  const names = Object.keys(dropdowns)
+  const maxLen = Math.max(1, ...names.map((n) => dropdowns[n].length))
+  const lists = [names, ...Array.from({ length: maxLen }, (_, r) => names.map((n) => dropdowns[n][r] ?? ''))]
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lists), 'Lists')
+
+  const files = unzipSync(new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' })))
+  const colLetter = (i) => { let s = ''; i += 1; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26) } return s }
+  const dv = names.map((n, li) => {
+    const col = colLetter(header.indexOf(n)), lc = colLetter(li), count = dropdowns[n].length
+    if (header.indexOf(n) < 0 || !count) return ''
+    return `<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="${n}" error="Pick a value from the list" sqref="${col}2:${col}2000"><formula1>Lists!$${lc}$2:$${lc}$${count + 1}</formula1></dataValidation>`
+  }).filter(Boolean)
+  const path = 'xl/worksheets/sheet1.xml'
+  if (dv.length && files[path]) {
+    let xml = strFromU8(files[path])
+    const block = `<dataValidations count="${dv.length}">${dv.join('')}</dataValidations>`
+    // Excel needs dataValidations after sheetData / mergeCells and before hyperlinks, pageMargins, ignoredErrors …
+    const m = xml.match(/<(hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|rowBreaks|colBreaks|customProperties|cellWatches|ignoredErrors|smartTags|drawing|legacyDrawing|picture|oleObjects|controls|webPublishItems|tableParts|extLst)[\s>/]/)
+    xml = m ? xml.slice(0, m.index) + block + xml.slice(m.index) : xml.replace('</worksheet>', block + '</worksheet>')
+    files[path] = strToU8(xml)
+  }
+  const blob = new Blob([zipSync(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob); a.download = filename
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+}

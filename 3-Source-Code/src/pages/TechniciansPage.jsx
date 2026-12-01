@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Search, MapPin, Phone, X, BadgeCheck, Upload, Download, Smartphone, KeyRound, Ban, Pencil, Copy, MessageCircle, Power, ClipboardList, IndianRupee, Trash2 } from 'lucide-react'
+import { Plus, Search, MapPin, Phone, X, BadgeCheck, Upload, Download, Smartphone, KeyRound, Ban, Pencil, Copy, MessageCircle, Power, ClipboardList, IndianRupee, Trash2, Layers } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { supabase, rpc, errMsg, adminAction } from '../lib/supabase'
 import { fmtMoney, todayIST, waUrl, techLabel } from '../lib/format'
-import { downloadXlsx, readSheetRows } from '../lib/excel'
+import { downloadXlsx, readSheetRows, downloadTemplateWithDropdowns } from '../lib/excel'
+import { useTariffs, tariffName, TARIFF_SQL } from '../lib/tariffs'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../context/AuthContext'
 import { useTechnicians, useTechStats, usePinResets, resolvePinResets } from '../hooks/useData'
@@ -14,13 +15,21 @@ import TechFinanceModal from '../components/TechFinanceModal'
 import { usePasswordConfirm } from '../components/PasswordConfirm'
 import { useOnlineTechs, techStatus, STATUS_META, ago } from '../hooks/usePresence'
 
-const EMPTY = { tech_code: '', name: '', mobile: '', city: '', district: '', pincode: '', aadhar: '' }
+const EMPTY = { tech_code: '', name: '', mobile: '', city: '', district: '', pincode: '', aadhar: '', tariff_id: '' }
+/** Excel TARIFF cell → tariff id: the exact name (any case), or just the number ("2" → Tariff 2) */
+const tariffFromCell = (tariffs, v) => {
+  const k = String(v || '').trim().toLowerCase()
+  if (!k) return undefined
+  return tariffs.find((t) => t.name.trim().toLowerCase() === k)?.id
+    || tariffs.find((t) => t.name.trim().toLowerCase() === `tariff ${k}`)?.id || null
+}
 const loginState = (t) => (!t.user_id ? 'off' : t.login?.is_active ? 'on' : 'disabled')
 // Technician app link: …/tech/ (a real folder, so iPhone Home Screen icons open HT Jobs)
 const appUrl = () => `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}tech/`
 
 function TechForm({ tech, onClose, onSaved }) {
   const { toast } = useToast()
+  const { data: tdata } = useTariffs()
   const [f, setF] = useState(tech ? { ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, tech[k] || ''])) } : EMPTY)
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }))
@@ -28,6 +37,7 @@ function TechForm({ tech, onClose, onSaved }) {
     e.preventDefault()
     const row = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim() || null]))
     if (row.mobile) row.mobile = row.mobile.replace(/\D/g, '').slice(-10)
+    if (!tdata?.ready) delete row.tariff_id   // tariff SQL not run yet
     // Technician ID: blank → database gives the next free ID (new) or keeps the current one (edit)
     if (row.tech_code) row.tech_code = row.tech_code.toUpperCase().replace(/\s+/g, '')
     else delete row.tech_code
@@ -55,6 +65,14 @@ function TechForm({ tech, onClose, onSaved }) {
         <Field label="City / Area"><input className="input" value={f.city} onChange={set('city')} /></Field>
         <Field label="District"><input className="input" value={f.district} onChange={set('district')} /></Field>
         <Field label="Pincode"><input className="input" inputMode="numeric" value={f.pincode} onChange={set('pincode')} /></Field>
+        <div className="col-span-2">
+          <Field label="Tariff (rate for his jobs)" hint={tdata?.ready ? 'His completed jobs earn this tariff\'s rates (Rate Config). “No tariff” = default tariff by the order\'s pin code.' : `Run ${TARIFF_SQL} in Supabase to use tariffs`}>
+            <select className="input" value={f.tariff_id} onChange={set('tariff_id')} disabled={!tdata?.ready}>
+              <option value="">No tariff (default by pin code)</option>
+              {(tdata?.tariffs || []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </Field>
+        </div>
         <div className="col-span-2 flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="btn-secondary text-xs">Cancel</button>
           <button disabled={busy} className="btn-primary text-xs">{busy ? 'Saving…' : 'Save'}</button>
@@ -108,6 +126,7 @@ function LoginModal({ tech, onClose, onSaved }) {
 }
 
 function TechProfile({ tech, stat, onClose, onEdit, onLogin, refresh }) {
+  const { data: tdata } = useTariffs()
   const { isAdmin } = useAuth()
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -142,6 +161,7 @@ function TechProfile({ tech, stat, onClose, onEdit, onLogin, refresh }) {
             {tech.tech_code && <p className="text-xs font-mono font-semibold text-brand-700 flex items-center gap-1 mt-0.5"><BadgeCheck size={12} /> ID {tech.tech_code}</p>}
             {tech.mobile && <p className="text-sm text-slate-500 flex items-center gap-1 mt-0.5"><Phone size={12} /> {tech.mobile}</p>}
             {(tech.city || tech.district) && <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5"><MapPin size={11} /> {[tech.city, tech.district, tech.pincode].filter(Boolean).join(', ')}</p>}
+            {tdata?.ready && <p className="text-xs font-semibold text-violet-700 flex items-center gap-1 mt-1"><Layers size={11} /> {tariffName(tdata, tech.tariff_id) || 'No tariff (default by pin code)'}</p>}
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400"><X size={16} /></button>
         </div>
@@ -208,6 +228,8 @@ export default function TechniciansPage() {
   const fileRef = useRef(null)
   const { data: techs = [], isLoading } = useTechnicians()
   const { data: stats = {} } = useTechStats()
+  const { data: tdata } = useTariffs()
+  const tariffs = tdata?.ready ? tdata.tariffs : []
   const [search, setSearch] = useState('')
   const [view, setView] = useState('active')   // active | working | noapp | inactive
   const [shown, setShown] = useState(24)
@@ -265,25 +287,53 @@ export default function TechniciansPage() {
     setBusy(true)
     try {
       const rows = await readSheetRows(file)
-      let added = 0, skipped = 0
+      let added = 0, skipped = 0, tariffSet = 0
+      const badTariff = new Set()
+      const norm = (v) => String(v || '').trim().toLowerCase()
       for (const r of rows) {
-        const get = (k) => String(r[k] ?? r[k.toLowerCase()] ?? '').trim()
+        const get = (k) => String(r[k] ?? r[k.toLowerCase()] ?? r[k.charAt(0) + k.slice(1).toLowerCase()] ?? '').trim()
         const name = get('NAME'); if (!name) continue
         const mobile = get('MOBILE').replace(/\D/g, '').slice(-10) || null
         const code = get('ID').toUpperCase().replace(/\s+/g, '')
+        // TARIFF column: "Tariff 1" / "1"; blank = no tariff; unknown name = left unchanged
+        const tCell = get('TARIFF')
+        const tariff_id = tariffs.length ? tariffFromCell(tariffs, tCell) : undefined
+        if (tCell && tariffs.length && !tariff_id) badTariff.add(tCell)
         const { error } = await supabase.from('technicians').insert({
           ...(code ? { tech_code: code } : {}), name, mobile: mobile && /^[6-9]\d{9}$/.test(mobile) ? mobile : null,
           city: get('CITY') || null, district: get('DISTRICT') || null, pincode: get('PINCODE') || null, state: get('STATE') || 'Tamil Nadu',
+          ...(tariff_id ? { tariff_id } : {}),
         })
-        error ? skipped++ : added++
+        if (!error) { added++; continue }
+        // already exists → only set his tariff (match by ID, then mobile, then name)
+        const ex = error.code === '23505' && tariff_id && techs.find((t) =>
+          (code && t.tech_code === code) || (mobile && t.mobile === mobile) || norm(t.name) === norm(name))
+        if (ex) {
+          if (ex.tariff_id !== tariff_id) {
+            const { error: e2 } = await supabase.from('technicians').update({ tariff_id }).eq('id', ex.id)
+            if (!e2) { tariffSet++; continue }
+          } else continue
+        }
+        skipped++
       }
-      toast(`Import done: ${added} added, ${skipped} skipped (already exist or invalid)`, 'success'); refresh()
+      toast(`Import done: ${added} added${tariffSet ? `, ${tariffSet} tariff updated` : ''}, ${skipped} skipped (already exist or invalid)`, 'success', 6000)
+      if (badTariff.size) toast(`Unknown tariff: ${[...badTariff].slice(0, 5).join(', ')} — use a name from Rate Config`, 'error', 8000)
+      refresh(); qc.invalidateQueries({ queryKey: ['tariffs'] })
     } catch (err) { toast(errMsg(err), 'error') } finally { setBusy(false) }
+  }
+  // template: TARIFF column is a dropdown of the current tariffs
+  const downloadTemplate = () => {
+    const example = { ID: '', NAME: 'Abinesh', MOBILE: '9841100001', CITY: 'Kanchipuram', DISTRICT: 'Kanchipuram', PINCODE: '631502', STATE: 'Tamil Nadu' }
+    if (!tariffs.length) return downloadXlsx('technicians-template.xlsx', [{ name: 'Technicians', rows: [example] }])
+    downloadTemplateWithDropdowns('technicians-template.xlsx', 'Technicians', [{ ...example, TARIFF: tariffs[0].name }],
+      { TARIFF: tariffs.map((t) => t.name) }, [10, 18, 14, 16, 16, 10, 14, 16])
+      .catch((e) => toast(errMsg(e), 'error'))
   }
 
   const exportAll = () => downloadXlsx(`technicians-${todayIST()}.xlsx`, [{ name: 'Technicians', rows: techs.map((t) => {
     const s = stats[t.id] || {}
     return { 'Technician ID': t.tech_code || '', Name: t.name, Mobile: t.mobile || '', City: t.city || '', District: t.district || '', Pincode: t.pincode || '',
+      ...(tdata?.ready ? { Tariff: tariffName(tdata, t.tariff_id) || 'No tariff' } : {}),
       Status: t.is_active ? 'Active' : 'Inactive', 'App Login': { on: 'Active', off: 'Not set up', disabled: 'Disabled' }[loginState(t)],
       'Total Orders': Number(s.total || 0), Completed: Number(s.completed || 0), Pending: Number(s.pending || 0), Rejected: Number(s.rejected || 0),
       'Amount Collected': Number(s.amount || 0) }
@@ -304,7 +354,7 @@ export default function TechniciansPage() {
           <p className="text-sm text-slate-500 mt-0.5">{techs.filter((t) => t.is_active).length} active · {techs.filter((t) => loginState(t) === 'on').length} using the app</p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <button onClick={() => downloadXlsx('technicians-template.xlsx', [{ name: 'Technicians', rows: [{ ID: '', NAME: 'Abinesh', MOBILE: '9841100001', CITY: 'Kanchipuram', DISTRICT: 'Kanchipuram', PINCODE: '631502', STATE: 'Tamil Nadu' }] }])} className="btn-secondary text-xs"><Download size={13} /> Template</button>
+          <button onClick={downloadTemplate} title={tariffs.length ? 'TARIFF column has a dropdown of your tariffs' : undefined} className="btn-secondary text-xs"><Download size={13} /> Template</button>
           <button onClick={() => fileRef.current?.click()} disabled={busy} className="btn-secondary text-xs"><Upload size={13} /> {busy ? 'Importing…' : 'Import'}</button>
           {isAdmin && <button onClick={exportAll} className="btn-secondary text-xs"><Download size={13} /> Export</button>}
           <button onClick={() => setForm('new')} className="btn-primary text-xs"><Plus size={13} /> Add Technician</button>
@@ -401,6 +451,7 @@ export default function TechniciansPage() {
                   </div>
                 </div>
                 {t.city && <p className="text-xs text-slate-400 flex items-center gap-1 mb-1"><MapPin size={10} />{[t.city, t.district].filter(Boolean).join(', ')}</p>}
+                {tdata?.ready && <p className={`text-[11px] font-semibold flex items-center gap-1 mb-1 ${t.tariff_id ? 'text-violet-700' : 'text-slate-400'}`}><Layers size={10} />{tariffName(tdata, t.tariff_id) || 'No tariff'}</p>}
                 {t.user_id && <p className="text-[11px] text-slate-400 mb-3">{st(t) === 'online' ? 'Using HT Jobs now' : st(t) === 'loggedin' ? `Logged in · last seen ${ago(t.last_seen_at)}` : t.last_logout_at ? `Logged out ${ago(t.last_logout_at)}` : 'Not logged in yet'}</p>}
                 <div className="grid grid-cols-4 gap-2 mb-3 text-center">
                   {[['Pending', s.pending, 'text-amber-600'], ['Done', s.completed, 'text-emerald-600'], ['Today', s.done_today, 'text-brand-600'], ['Total', s.total, 'text-slate-600']].map(([l, v, c]) => (

@@ -8,6 +8,7 @@ import { supabase, errMsg, fetchAll } from '../lib/supabase'
 import { todayIST, addDays, fmtDate, fmtMoney, fmtDayIST, payLabel } from '../lib/format'
 import { downloadXlsx } from '../lib/excel'
 import { useTechnicians } from '../hooks/useData'
+import { useTariffs, makeTariffRate, tariffName } from '../lib/tariffs'
 import TechPicker from '../components/TechPicker'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -30,7 +31,8 @@ const regionOf = (o) => o.region || (!o.pin_code || String(o.pin_code).trim().st
  *   Net pay = Earned − collected.  "Paid on Amazon" jobs: nothing collected, full rate is paid.
  */
 export default function PayoutPage() {
-  const { data: techs = [] } = useTechnicians({ withDeleted: true })   // deleted technicians are found here, then left out
+  const { data: techs = [] } = useTechnicians({ withDeleted: true })
+  const { data: tdata } = useTariffs()   // deleted technicians are found here, then left out
   const [quick, setQuick] = useState('today')
   const [range, setRange] = useState([todayIST(), todayIST()])
   const [from, to] = range
@@ -106,13 +108,17 @@ export default function PayoutPage() {
   const rows = useMemo(() => {
     if (!data) return []
     const rateMap = new Map(data.rates.map((r) => [`${r.kind || 'INSTALLATION'}|${key(r.service)}`, r]))
+    const tariffRate = makeTariffRate(tdata, data.rates)   // null until the tariff SQL is run
+    const techTariff = new Map(techs.map((t) => [t.id, t.tariff_id]))
     const byTech = new Map()
     for (const o of data.jobs) {
       const region = regionOf(o)
       const item = o.installed_item || o.service
       const type = o.job_type === 'REPAIR' ? 'REPAIR' : 'INSTALLATION'
       const cfg = rateMap.get(`${type}|${key(item)}`)
+      // saved rate on the job, else the technician's tariff (same rule as the database)
       const rate = o.payout_rate !== null && o.payout_rate !== undefined ? Number(o.payout_rate)
+        : tariffRate ? tariffRate(techTariff.get(o.technician_id), item, region, type)
         : cfg ? (region === 'OUTSIDE' ? cfg.rate_outside : cfg.rate_chennai) : null
       const amazon = o.payment_mode === 'AMAZON'
       const collected = amazon ? 0 : Number(o.cod_amount || 0)   // from the customer, cash or UPI
@@ -147,7 +153,7 @@ export default function PayoutPage() {
         services: [...svc.entries()].map(([s, n]) => `${n} × ${s}`).join(', '),
       }
     }).sort((a, b) => b.jobs.length - a.jobs.length)
-  }, [data, techs])
+  }, [data, techs, tdata])
 
   const shown = rows.filter((r) => (!tech || r.id === tech) &&
     (!q || [r.info.name, r.info.tech_code, r.info.city].some((v) => key(v).includes(key(q)))))
@@ -166,6 +172,7 @@ export default function PayoutPage() {
     const result = (net) => (net < 0 ? 'Technician owes office' : net > 0 ? 'Pay technician' : 'Settled')
     const summary = shown.map((r, i) => ({
       'S.No': i + 1, Period: period, 'Technician ID': r.info.tech_code || '', Technician: r.info.name, Mobile: r.info.mobile || '',
+      ...(tdata?.ready ? { Tariff: tariffName(tdata, r.info.tariff_id) || 'Default by pin code' } : {}),
       'Jobs completed': r.jobs.length, Installations: r.installs, 'Installation earned ₹': r.installEarned, Repairs: r.repairs, 'Repair earned ₹': r.repairEarned, 'Jobs: collected from customer': r.collectedJobs, 'Jobs: paid on Amazon': r.amazon, 'Jobs without rate': r.missing,
       'Earned (Rate Config) ₹': r.earned, 'Collected from customer ₹': r.collected, 'Petrol allowance ₹': r.petrol, 'Salary advance ₹': r.advance, 'Net pay ₹': r.net, Result: result(r.net), ...(showSalary ? { 'Salary status': salaryInfo(r).label } : {}), Services: r.services,
     }))
@@ -259,7 +266,7 @@ export default function PayoutPage() {
                   <Fragment key={r.id}>
                     <tr className="table-row cursor-pointer" onClick={() => toggle(r.id)}>
                       <td className="td w-8 text-slate-400">{open.has(r.id) ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</td>
-                      <td className="td whitespace-nowrap"><span className="font-mono text-[10px] font-semibold text-brand-700 bg-brand-50 px-1.5 rounded mr-1.5">{r.info.tech_code || '—'}</span><b className="text-slate-800">{r.info.name}</b></td>
+                      <td className="td whitespace-nowrap"><span className="font-mono text-[10px] font-semibold text-brand-700 bg-brand-50 px-1.5 rounded mr-1.5">{r.info.tech_code || '—'}</span><b className="text-slate-800">{r.info.name}</b>{tdata?.ready && <span className="block text-[10px] font-semibold text-violet-700 mt-0.5">{tariffName(tdata, r.info.tariff_id) || 'Default by pin code'}</span>}</td>
                       <td className="td tabular-nums whitespace-nowrap"><b>{r.installs}</b>{r.installs > 0 && <span className="block text-[10px] text-slate-400">{fmtMoney(r.installEarned)}</span>}</td>
                       <td className="td tabular-nums whitespace-nowrap">{r.repairs ? <><b className="text-orange-700">{r.repairs}</b><span className="block text-[10px] text-slate-400">{fmtMoney(r.repairEarned)}</span></> : <span className="text-slate-300">—</span>}</td>
                       <td className="td text-xs text-slate-600 max-w-[260px]"><span className="line-clamp-2">{r.services}</span></td>
