@@ -385,3 +385,15 @@ No SQL to run. The office web app stays in English.
   A technician with **no tariff** gets the tariff marked *Chennai default* for 600xxx pin codes and *Outside default* for other pin codes (the old rule).
 - **First run:** old *Within Chennai* rates → **Tariff 1** (Chennai default), old *Outside Chennai* rates → **Tariff 2** (Outside default). Nobody's pay changes until you put technicians on tariffs.
 - After changing a technician's tariff or a rate, use **Apply rates to this month's completed jobs** to update jobs already completed this month.
+
+## Update — Dec 2026 (2): own domain htservice.in
+
+- Office app: `https://htservice.in/` · HT Jobs: `https://htservice.in/tech/`
+- `CNAME` (htservice.in) and `robots.txt` (block all search engines) are in `3-Source-Code/public/` and copied into `1-Website/` by the build.
+  Every page also has `<meta name="robots" content="noindex, nofollow">`. No sitemap, because this is an internal tool.
+- DNS at the domain registrar: 4 × `A` for `@` → 185.199.108.153 / 185.199.109.153 / 185.199.110.153 / 185.199.111.153
+  (optional 4 × `AAAA` → 2606:50c0:8000::153 / 8001::153 / 8002::153 / 8003::153) and `CNAME` `www` → `maheshkumar040795-afk.github.io`.
+- Then GitHub → repo Settings → Pages → Custom domain `htservice.in` → Save → (when the certificate is ready) tick **Enforce HTTPS**.
+- Supabase → Authentication → URL Configuration: Site URL `https://htservice.in`, add `https://htservice.in/**` to Redirect URLs.
+- Old `github.io` links redirect to htservice.in, but logins and installed app icons are per address:
+  everyone logs in once more, technicians delete the old HT Jobs icon and add `htservice.in/tech/` to the Home screen, and turn on job alerts again.
