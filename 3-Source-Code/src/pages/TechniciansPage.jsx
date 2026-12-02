@@ -87,7 +87,7 @@ function LoginModal({ tech, onClose, onSaved }) {
   const [pin, setPin] = useState(() => String(Math.floor(100000 + Math.random() * 900000)))
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
-  const message = `Hitech Services – HT Jobs app\n\n1. Open this link in Chrome: ${appUrl()}\n2. Tap "Install" / "Add to Home screen"\n3. Login\n   Mobile: ${tech.mobile}\n   PIN: ${pin}\n\nYour assigned jobs will appear there. Mark each job Completed with the amount collected.`
+  const message = `Hitech Services – HT Jobs app\n\n1. Open this link: ${appUrl()}\n   Android: open in Chrome (WhatsApp ⋮ → Open in Chrome)\n   iPhone: open in Safari\n2. Tap "Install app on this phone" and follow the steps\n3. Login\n   Mobile: ${tech.mobile}\n   PIN: ${pin}\n\nYour assigned jobs will appear there. Mark each job Completed with the amount collected.`
   const save = async (e) => {
     e.preventDefault()
     if (pin.length < 6) return toast('PIN must be at least 6 characters', 'error')

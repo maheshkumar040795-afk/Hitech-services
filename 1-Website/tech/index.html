@@ -26,6 +26,8 @@
       //   technicians → …/tech/       (HT Jobs) — a real folder, not just "#/tech", because iPhone
       //                                 drops the "#…" part when a page is added to the Home Screen.
       (function () {
+        // Always https: installing the app and offline mode only work on a secure page
+        if (location.protocol === 'http:' && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)) { location.replace('https:' + location.href.slice(5)); return }
         var TECH = !!window.HT_TECH_ENTRY            // set only in tech/index.html
         var B = TECH ? '../' : './'
         // Old links (…/#/tech, …/#/tech/login) → move to the technician folder so Add to Home Screen saves …/tech/

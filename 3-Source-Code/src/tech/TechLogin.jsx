@@ -7,6 +7,7 @@ import Logo from '../components/Logo'
 import ForgotPinSheet from './ForgotPinSheet'
 
 import IOSInstallSheet, { isIOS } from '../components/ui/IOSInstallSheet'
+import AndroidInstallSheet from '../components/ui/AndroidInstallSheet'
 import { useLang, LangSwitch } from './i18n'
 
 export default function TechLogin() {
@@ -19,6 +20,7 @@ export default function TechLogin() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [iosHelp, setIosHelp] = useState(false)
+  const [androidHelp, setAndroidHelp] = useState(false)
   const [forgot, setForgot] = useState(false)
 
   const submit = async (e) => {
@@ -85,13 +87,17 @@ export default function TechLogin() {
                 <Share size={16} /> {t('Install app on this iPhone')}
               </button>
             ) : (
-              <p className="text-slate-400 text-xs text-center">{t('To install: Chrome menu ⋮ → Add to Home screen')}</p>
+              // Chrome has not offered its popup (link opened inside WhatsApp, or Chrome still deciding) → show the steps
+              <button type="button" onClick={() => setAndroidHelp(true)} className="glass-dark w-full py-3 rounded-2xl text-white text-sm font-semibold flex items-center justify-center gap-2 active:scale-[.98] transition">
+                <Download size={16} /> {t('Install app on this phone')}
+              </button>
             )}
           </div>
         )}
       </div>
       {forgot && <ForgotPinSheet initialMobile={mobile} onClose={() => setForgot(false)} />}
       {iosHelp && <IOSInstallSheet appName="HT Jobs" onClose={() => setIosHelp(false)} />}
+      {androidHelp && <AndroidInstallSheet appName="HT Jobs" t={t} onClose={() => setAndroidHelp(false)} />}
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { WifiOff, RefreshCw, Download, X } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import IOSInstallSheet, { isIOS } from './IOSInstallSheet'
+import AndroidInstallSheet, { isAndroid } from './AndroidInstallSheet'
 import Logo from '../Logo'
 import { useLang } from '../../tech/i18n'
 
@@ -15,6 +16,7 @@ export default function PWABanners() {
   const { isOnline, updateAvailable, installPrompt, isInstalled, promptInstall, applyUpdate } = usePWA()
   const [dismissedInstall, setDismissedInstall] = useState(() => { try { return sessionStorage.getItem('ht_install_dismissed') === '1' } catch { return false } })
   const [iosHelp, setIosHelp] = useState(false)
+  const [androidHelp, setAndroidHelp] = useState(false)
   const dismiss = () => { setDismissedInstall(true); try { sessionStorage.setItem('ht_install_dismissed', '1') } catch { /* ignore */ } }
   const { pathname } = useLocation()
   const isTechApp = pathname === '/tech' || pathname.startsWith('/tech/')
@@ -52,7 +54,8 @@ export default function PWABanners() {
 
       {/* Install prompt (only on mobile, not already installed, not dismissed) */}
       {iosHelp && <IOSInstallSheet appName={isTechApp ? 'HT Jobs' : 'Hitech Ops'} onClose={() => { setIosHelp(false); dismiss() }} />}
-      {!onLoginScreen && (installPrompt || isIOS()) && !isInstalled && !dismissedInstall && !iosHelp && (
+      {androidHelp && <AndroidInstallSheet appName={isTechApp ? 'HT Jobs' : 'Hitech Ops'} t={t} onClose={() => { setAndroidHelp(false); dismiss() }} />}
+      {!onLoginScreen && (installPrompt || isIOS() || isAndroid()) && !isInstalled && !dismissedInstall && !iosHelp && !androidHelp && (
         <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 z-[45]
                         bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 animate-slide-up">
           <div className="flex items-start gap-3">
@@ -69,7 +72,7 @@ export default function PWABanners() {
             <button onClick={dismiss} className="btn-secondary flex-1 justify-center text-xs py-2">
               {t('Not now')}
             </button>
-            <button onClick={() => (installPrompt ? promptInstall() : setIosHelp(true))} className="btn-primary flex-1 justify-center text-xs py-2">
+            <button onClick={() => (installPrompt ? promptInstall() : isIOS() ? setIosHelp(true) : setAndroidHelp(true))} className="btn-primary flex-1 justify-center text-xs py-2">
               <Download size={13} /> {t('Install')}
             </button>
           </div>
