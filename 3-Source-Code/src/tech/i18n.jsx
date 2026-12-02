@@ -4,7 +4,8 @@
 import { useSyncExternalStore } from 'react'
 
 const KEY = 'ht_lang'
-let lang = (() => { try { return localStorage.getItem(KEY) || 'ta' } catch { return 'ta' } })()
+// English by default; Tamil only after the technician taps தமிழ் (his choice is saved on the phone)
+let lang = (() => { try { return localStorage.getItem(KEY) === 'ta' ? 'ta' : 'en' } catch { return 'en' } })()
 const subs = new Set()
 
 export function setLang(l) {
