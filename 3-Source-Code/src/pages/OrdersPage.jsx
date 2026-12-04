@@ -47,19 +47,41 @@ async function rateItems(jobType) {
 }
 
 // ── Upload: preview → import → result ─────────────────────────────────────────
-function UploadModal({ file, parsed, onClose, onDone, jobType = 'INSTALLATION' }) {
+const idKey = (v) => String(v || '').replace(/[\s']/g, '').toUpperCase()
+
+function UploadModal({ file, parsed, onClose, onDone, jobType = 'INSTALLATION', fromSheet = false }) {
   const J = JOB_TYPES[jobType]
   const { toast } = useToast()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
+  // Excel / template upload: order IDs already in the app are skipped (never added twice or changed).
+  // Google Sheet read: existing orders are updated from the sheet (status), still never duplicated.
+  const skipExisting = !fromSheet
+  const ids = parsed.rows.map((r) => idKey(r.order_id)).filter(Boolean)
+  const inFileDup = ids.length - new Set(ids).size
+  const { data: existing } = useQuery({
+    queryKey: ['upload-existing', file.name, ids.length],
+    enabled: skipExisting && ids.length > 0,
+    queryFn: async () => {
+      const uniq = [...new Set(ids)], want = new Set(uniq), found = new Set()
+      for (let i = 0; i < uniq.length; i += 200) {
+        const { data, error } = await supabase.from('orders').select('order_id').in('order_id', uniq.slice(i, i + 200))
+        if (error) throw error
+        data.forEach((o) => { const k = idKey(o.order_id); if (want.has(k)) found.add(k) })
+      }
+      return found
+    },
+  })
   const run = async () => {
     setBusy(true)
     try {
-      const r = await rpc('import_orders', { p_rows: parsed.rows, p_filename: file.name, ...(jobType === 'REPAIR' ? { p_job_type: 'REPAIR' } : {}) })
+      const r = await rpc('import_orders', { p_rows: parsed.rows, p_filename: file.name, ...(jobType === 'REPAIR' ? { p_job_type: 'REPAIR' } : {}), ...(skipExisting ? { p_skip_existing: true } : {}) })
       setResult(r)
       onDone()
-      toast(`Upload done: ${r.created} new, ${r.updated} updated${r.failed ? `, ${r.failed} failed` : ''}`, r.failed ? 'info' : 'success')
-    } catch (e) { toast(errMsg(e), 'error') } finally { setBusy(false) }
+      toast(`Upload done: ${r.created} new${r.updated ? `, ${r.updated} updated` : ''}${r.skipped ? `, ${r.skipped} duplicate skipped` : ''}${r.failed ? `, ${r.failed} failed` : ''}`, r.failed ? 'info' : 'success')
+    } catch (e) {
+      toast(e?.code === 'PGRST202' || /p_skip_existing/.test(e?.message || '') ? 'Duplicate check is not set up yet: run update-2026-12-no-duplicate-orders.sql in Supabase → SQL Editor' : errMsg(e), 'error')
+    } finally { setBusy(false) }
   }
   const preview = parsed.rows.slice(0, 5)
   return (
@@ -84,9 +106,18 @@ function UploadModal({ file, parsed, onClose, onDone, jobType = 'INSTALLATION' }
               </tbody>
             </table>
           </div>
+          {skipExisting && (existing?.size > 0 || inFileDup > 0) && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-3 text-xs text-amber-900">
+              <p className="font-semibold flex items-center gap-1"><AlertTriangle size={13} /> Duplicate ORDER IDs will be skipped</p>
+              {existing?.size > 0 && <p className="mt-0.5"><b>{existing.size}</b> already in the app — not added again and not changed.</p>}
+              {inFileDup > 0 && <p className="mt-0.5"><b>{inFileDup}</b> repeated inside this file — only the first row is used.</p>}
+              <p className="mt-0.5 text-amber-800/80">New orders to add: <b>{Math.max(0, new Set(ids).size - (existing?.size || 0))}</b></p>
+            </div>
+          )}
           <ul className="text-xs text-slate-500 space-y-1 mb-5 list-disc pl-4">
-            <li>Existing ORDER IDs are updated, not duplicated.</li>
-            <li>Status and technician from the file only change orders that are still <b>Pending</b>. Completed work is never undone.</li>
+            {skipExisting ? <li><b>No duplicates:</b> an ORDER ID that is already in the app (or repeated in the file) is skipped.</li>
+              : <li>Google Sheet: existing ORDER IDs are updated from the sheet, never duplicated.</li>}
+            {!skipExisting && <li>Status and technician from the sheet only change orders that are still <b>Pending</b>. Completed work is never undone.</li>}
             <li>Technician names not found are added automatically. Give them a mobile number and app login on the Technicians page.</li>
           </ul>
           <div className="flex gap-2 justify-end">
@@ -97,10 +128,16 @@ function UploadModal({ file, parsed, onClose, onDone, jobType = 'INSTALLATION' }
       ) : (
         <>
           <div className="grid grid-cols-3 gap-3 mb-4">
-            {[['New', result.created, 'text-emerald-600'], ['Updated', result.updated, 'text-brand-600'], ['Failed', result.failed, 'text-red-500']].map(([l, v, c]) => (
+            {[['New', result.created, 'text-emerald-600'], skipExisting ? ['Duplicate (skipped)', result.skipped || 0, 'text-amber-600'] : ['Updated', result.updated, 'text-brand-600'], ['Failed', result.failed, 'text-red-500']].map(([l, v, c]) => (
               <div key={l} className="bg-slate-50 rounded-xl p-3 text-center"><p className={`text-2xl font-bold ${c}`}>{v}</p><p className="text-xs text-slate-500">{l}</p></div>
             ))}
           </div>
+          {result.duplicates?.length > 0 && (
+            <div className="border border-amber-200 bg-amber-50 rounded-xl p-3 mb-3 max-h-40 overflow-y-auto">
+              <p className="text-xs font-semibold text-amber-800 mb-1 flex items-center gap-1"><AlertTriangle size={12} /> Already in the app — skipped</p>
+              {result.duplicates.map((d, i) => <p key={i} className="text-xs text-amber-900">Row {d.row}: <span className="font-mono">{d.order_id}</span> · in {d.where}</p>)}
+            </div>
+          )}
           {result.errors?.length > 0 && (
             <div className="border border-red-200 bg-red-50 rounded-xl p-3 mb-4 max-h-48 overflow-y-auto">
               <p className="text-xs font-semibold text-red-700 mb-1 flex items-center gap-1"><AlertTriangle size={12} /> Rows not imported</p>
@@ -198,7 +235,7 @@ function OrderFormModal({ order, techs, onClose, onSaved, jobType = 'INSTALLATIO
       ;({ error } = editing ? await supabase.from('orders').update(rest).eq('id', order.id) : await supabase.from('orders').insert(rest))
     }
     setBusy(false)
-    if (error) return toast(error.code === '23505' ? 'This Order ID already exists (in Orders or Repairs)' : missingJobType(error) ? 'Repairs are not set up yet: run update-2026-11-repairs.sql in Supabase' : errMsg(error), 'error')
+    if (error) return toast(error.code === '23505' ? (/already exists/.test(error.message || '') ? error.message : 'This Order ID already exists (in Orders or Repairs)') : missingJobType(error) ? 'Repairs are not set up yet: run update-2026-11-repairs.sql in Supabase' : errMsg(error), 'error')
     toast(editing ? `${J.One} updated` : `${J.One} added`, 'success'); onSaved(); onClose()
   }
   return (
@@ -534,7 +571,7 @@ export default function OrdersPage({ jobType = 'INSTALLATION' }) {
     <div className="space-y-4">
       {detailId && <OrderDrawer orderId={detailId} onClose={() => setDetailId(null)} />}
       {upload && <UploadModal {...upload} jobType={jobType} onClose={() => setUpload(null)} onDone={refresh} />}
-      {showSheet && <GoogleSheetModal onClose={() => setShowSheet(false)} onParsed={(u) => { setShowSheet(false); setUpload(u) }} />}
+      {showSheet && <GoogleSheetModal onClose={() => setShowSheet(false)} onParsed={(u) => { setShowSheet(false); setUpload({ ...u, fromSheet: true }) }} />}
       {showNew && <OrderFormModal techs={techs} jobType={jobType} onClose={() => setShowNew(false)} onSaved={refresh} />}
       {editOrder && <OrderFormModal order={editOrder} techs={techs} jobType={jobType} onClose={() => setEditOrder(null)} onSaved={refresh} />}
       {completing && <CompleteModal order={completing} techs={techs} jobType={jobType} onClose={() => setCompleting(null)} onSaved={() => { refresh(); setSelected(new Set()) }} />}

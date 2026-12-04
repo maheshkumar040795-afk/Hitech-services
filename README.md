@@ -410,3 +410,14 @@ No SQL to run. The office web app stays in English.
 - Dashboard: Total requests, Normal requests, FDS requests (+ FDS done, FDS open now, FDS unassigned). Clicking opens Orders filtered.
 - HT Jobs: FDS jobs are red with "FDS · PRIORITY" and always at the top of Pending.
 - Activity log: FDS ticked / removed / FDS list uploaded.
+
+## Update — Dec 2026 (4): no duplicate ORDER IDs
+
+**Run once:** `2-Supabase-Setup/update-2026-12-no-duplicate-orders.sql` in Supabase → SQL Editor.
+
+- **Upload Excel / template:** an ORDER ID already in the app (Installation, Repairs or deleted) is **skipped** — never added again, never changed.
+  The preview shows how many are duplicates before you import; the result lists them.
+- The same ORDER ID twice in one file: only the first row is used.
+- IDs are compared without spaces, upper/lower case or Excel's leading `'`.
+- **New Order** form: blocked when the ORDER ID exists.
+- **Google Sheet** read: still updates existing orders from the sheet (status), without making duplicates.
