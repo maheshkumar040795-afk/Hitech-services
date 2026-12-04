@@ -397,3 +397,16 @@ No SQL to run. The office web app stays in English.
 - Supabase → Authentication → URL Configuration: Site URL `https://htservice.in`, add `https://htservice.in/**` to Redirect URLs.
 - Old `github.io` links redirect to htservice.in, but logins and installed app icons are per address:
   everyone logs in once more, technicians delete the old HT Jobs icon and add `htservice.in/tech/` to the Home screen, and turn on job alerts again.
+
+## Update — Dec 2026 (3): FDS priority orders
+
+**Run once:** `2-Supabase-Setup/update-2026-12-fds.sql` in Supabase → SQL Editor.
+
+- Installation Orders → red **FDS priority** bar: *FDS Template* (one column, ORDER ID), *Upload FDS*, *Download FDS*.
+- Upload the day's Amazon orders first, then the FDS file. Matching orders get the **FDS** tick; IDs not in the app are listed.
+  Optional "today's full FDS list": unticks FDS on pending orders that are not in the file.
+- FDS orders show first, in red, with an FDS badge. Tick / untick FDS per order (FDS column) or for selected orders (Mark FDS / Remove FDS).
+- Filter: All orders (incl. FDS) / FDS only / Normal only. Export includes an FDS column.
+- Dashboard: Total requests, Normal requests, FDS requests (+ FDS done, FDS open now, FDS unassigned). Clicking opens Orders filtered.
+- HT Jobs: FDS jobs are red with "FDS · PRIORITY" and always at the top of Pending.
+- Activity log: FDS ticked / removed / FDS list uploaded.

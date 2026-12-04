@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { X, Phone, MapPin, Send, History, MessageSquare } from 'lucide-react'
+import { X, Phone, MapPin, Send, History, MessageSquare, Zap } from 'lucide-react'
 import { supabase, errMsg } from '../lib/supabase'
 import { fmtDate, fmtDateTime, fmtDayIST, fmtMoney, STATUS, PAYMENT, mapsUrl, telUrl, techLabel, isUrl, ownLabel, isRepair } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
@@ -64,7 +64,7 @@ export default function OrderDrawer({ orderId, onClose }) {
         <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900">Order Detail</h2>
-            <p className="text-xs text-brand-600 font-mono mt-0.5">{o?.order_id}</p>
+            <p className="text-xs text-brand-600 font-mono mt-0.5">{o?.order_id}{o?.is_fds && <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[9px] font-extrabold font-sans align-middle"><Zap size={9} className="fill-white" /> FDS PRIORITY</span>}</p>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400"><X size={16} /></button>
         </div>

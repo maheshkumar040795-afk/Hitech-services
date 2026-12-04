@@ -268,6 +268,8 @@ const TA = {
   'Primary office number': 'முதன்மை ஆபீஸ் எண்',
   'Secondary number': 'இரண்டாவது எண்',
   'Help': 'உதவி',
+  'FDS · PRIORITY': 'FDS · முன்னுரிமை',
+  'FDS priority job — install first': 'FDS முன்னுரிமை வேலை — முதலில் இன்ஸ்டால் செய்யவும்',
   'You opened the link inside WhatsApp. Open it in Chrome to install.': 'லிங்க் WhatsApp உள்ளே திறந்துள்ளது. இன்ஸ்டால் செய்ய Chrome-ல் திறக்கவும்.',
   'If you opened the link from WhatsApp, open it in Chrome first.': 'WhatsApp-லிருந்து திறந்திருந்தால், முதலில் Chrome-ல் திறக்கவும்.',
   'Open in Chrome': 'Chrome-ல் திற',

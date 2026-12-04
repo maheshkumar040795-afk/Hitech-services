@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Phone, MapPin, MessageCircle, ChevronRight, X, CheckCircle2, XCircle, Clock, RefreshCw, LogOut,
   User, Lock, Send, Search, RotateCcw, Pencil, KeyRound, Wifi, WifiOff, CalendarDays, ClipboardList, CalendarClock, Banknote, BellRing, ShoppingBag, Wrench,
-  Hammer, CloudOff, UploadCloud, AlertCircle, Headset,
+  Hammer, CloudOff, UploadCloud, AlertCircle, Headset, Zap,
 } from 'lucide-react'
 import { supabase, rpc, errMsg } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -37,7 +37,8 @@ const JOB_FIELDS_V3 = JOB_FIELDS_V2 + ', product_type'
 const JOB_FIELDS_V4 = JOB_FIELDS_V3 + ', installed_item'
 const JOB_FIELDS_V5 = JOB_FIELDS_V4 + ', collect_amount'
 const JOB_FIELDS_V6 = JOB_FIELDS_V5 + ', photos'
-const JOB_FIELDS = JOB_FIELDS_V6 + ', job_type'
+const JOB_FIELDS_V7 = JOB_FIELDS_V6 + ', job_type'
+const JOB_FIELDS = JOB_FIELDS_V7 + ', is_fds'   // FDS = priority installation
 const JOB_FIELDS_OLD = 'id, order_id, order_date, customer_name, phone_no, service, brand, location, address, pin_code, status, comments, cod_amount, closed_at, assigned_at'
 const HISTORY_SHORT = 3, HISTORY_LONG = 30   // days of Done / Not done jobs to download
 
@@ -329,6 +330,7 @@ function JobDetail({ job, onClose, refresh }) {
             <StatusPill status={job.status} />
             <span className="text-xs text-slate-400 font-mono">{job.order_id}</span>
           </div>
+          {job.is_fds && isOpen(job) && <div className="rounded-2xl bg-rose-600 text-white px-4 py-3 flex items-center gap-2 font-bold text-sm"><Zap size={18} className="fill-white" /> {t('FDS priority job — install first')}</div>}
 
           <div className="grid grid-cols-3 gap-2">
             <a href={tel || undefined} className={`flex flex-col items-center gap-1 py-3 rounded-2xl ${tel ? 'bg-brand-50 text-brand-700 active:bg-brand-100' : 'bg-slate-50 text-slate-300 pointer-events-none'}`}>
@@ -443,11 +445,12 @@ function JobCard({ job, onOpen, isNew }) {
   const tel = telUrl(job.phone_no)
   const overdue = isOpen(job) && visitDate(job) < todayIST()
   return (
-    <div className={`bg-white rounded-3xl border shadow-soft overflow-hidden transition-transform active:scale-[.985] ${isNew ? 'border-brand-400 ring-4 ring-brand-500/15' : 'border-slate-200/70'}`}>
+    <div className={`rounded-3xl border shadow-soft overflow-hidden transition-transform active:scale-[.985] ${job.is_fds && isOpen(job) ? 'bg-rose-50 border-rose-300 border-l-[6px] border-l-rose-600' : 'bg-white'} ${isNew ? 'border-brand-400 ring-4 ring-brand-500/15' : job.is_fds && isOpen(job) ? '' : 'border-slate-200/70'}`}>
       <button onClick={onOpen} className="w-full text-left px-4 pt-4 pb-3 active:bg-slate-50">
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <div className="flex items-center gap-2">
             {isNew && <span className="px-2 py-0.5 rounded-full text-white text-[10px] font-bold shadow-glow" style={{ background: 'var(--grad-brand)' }}>{t('NEW')}</span>}
+            {job.is_fds && <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center gap-0.5"><Zap size={10} className="fill-white" /> {t('FDS · PRIORITY')}</span>}
             {job.job_type === 'REPAIR' && <span className="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center gap-0.5"><Hammer size={10} /> {t('REPAIR')}</span>}
             {isOpen(job)
               ? <span className={`text-xs font-semibold ${overdue ? 'text-red-600' : job.status === 'RESCHEDULED' ? 'text-sky-700' : 'text-slate-400'}`}>{job.status === 'RESCHEDULED' ? <CalendarClock size={12} className="inline -mt-0.5" /> : <CalendarDays size={12} className="inline -mt-0.5" />} {job.status === 'RESCHEDULED' ? t('Rescheduled · ') : ''}{fmtDate(visitDate(job), { day: 'numeric', month: 'short' })}{overdue ? t(' · overdue') : ''}</span>
@@ -641,6 +644,7 @@ export default function TechApp() {
         .order('order_date', { ascending: true })
       let { data, error } = await run(JOB_FIELDS)
       // a newer column missing = database update not run yet → fall back to older field lists
+      if (error?.code === '42703') ({ data, error } = await run(JOB_FIELDS_V7))
       if (error?.code === '42703') ({ data, error } = await run(JOB_FIELDS_V6))
       if (error?.code === '42703') ({ data, error } = await run(JOB_FIELDS_V5))
       if (error?.code === '42703') ({ data, error } = await run(JOB_FIELDS_V4))
@@ -742,7 +746,7 @@ export default function TechApp() {
     const q = search.trim().toLowerCase()
     let l = jobs.filter((j) => (tab === 'PENDING' ? isOpen(j) : j.status === tab))
     if (tab !== 'PENDING') l = [...l].sort((a, b) => String(b.closed_at).localeCompare(String(a.closed_at)))
-    else l = [...l].sort((a, b) => (newIds.has(b.id) - newIds.has(a.id)) || visitDate(a).localeCompare(visitDate(b)))
+    else l = [...l].sort((a, b) => (!!b.is_fds - !!a.is_fds) || (newIds.has(b.id) - newIds.has(a.id)) || visitDate(a).localeCompare(visitDate(b)))   // FDS priority first
     if (q) l = l.filter((j) => (j.status === 'COMPLETED' ? [j.installed_item, j.service] : [j.customer_name, j.order_id, j.location, j.pin_code, j.phone_no]).some((v) => v?.toLowerCase().includes(q)))
     return l
   }, [jobs, tab, search, newIds])

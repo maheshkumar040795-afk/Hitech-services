@@ -188,3 +188,30 @@ export async function downloadTemplateWithDropdowns(filename, sheetName, rows, d
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 4000)
 }
+
+// ── FDS (priority orders) ─────────────────────────────────────────────────────
+/** FDS template: one column, ORDER ID */
+export function downloadFdsTemplate() {
+  const wb = XLSX.utils.book_new()
+  const ws = XLSX.utils.aoa_to_sheet([['ORDER ID'], ['408-3733139-0901154']])
+  ws['!cols'] = [{ wch: 28 }]
+  XLSX.utils.book_append_sheet(wb, ws, 'FDS')
+  XLSX.writeFile(wb, 'fds-template.xlsx')
+}
+
+/**
+ * FDS file → list of order IDs. Uses the column named ORDER ID / SERVICE_ORDER_ID / Order… ;
+ * if there is no such header, the first column. Works for .xlsx / .xls / .csv.
+ */
+export async function parseFdsFile(file) {
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+  const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false })
+  if (!aoa.length) throw new Error('The file is empty')
+  const head = aoa[0].map((h) => String(h).trim().toUpperCase().replace(/[\s_]+/g, ' '))
+  let col = head.findIndex((h) => ['ORDER ID', 'SERVICE ORDER ID', 'ORDERID', 'ORDER NO', 'ORDER NUMBER'].includes(h))
+  if (col < 0) col = head.findIndex((h) => /ORDER/.test(h))
+  const hasHeader = col >= 0 || !/\d/.test(String(aoa[0][0] || ''))
+  if (col < 0) col = 0
+  const ids = aoa.slice(hasHeader ? 1 : 0).map((r) => String(r[col] ?? '').trim().replace(/\s+/g, '')).filter(Boolean)
+  return [...new Set(ids.map((x) => x.toUpperCase()))]
+}

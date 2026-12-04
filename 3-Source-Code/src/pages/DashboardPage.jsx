@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ComposedChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, ResponsiveContainer, Line } from 'recharts'
-import { CheckCircle2, Clock, Package, TrendingUp, TrendingDown, Minus, Search, UserX } from 'lucide-react'
+import { CheckCircle2, Clock, Package, TrendingUp, TrendingDown, Minus, Search, UserX, Zap, Layers } from 'lucide-react'
 import { rpc } from '../lib/supabase'
 import { todayIST, addDays, fmtDate, fmtMoney } from '../lib/format'
 import { useTechnicians, useTechStats } from '../hooks/useData'
@@ -87,6 +87,9 @@ export default function DashboardPage() {
 
   const { data: s, isLoading } = useQuery({ queryKey: ['dashboard', 'summary', rFrom, rTo], queryFn: () => rpc('dashboard_summary', { p_from: rFrom, p_to: rTo }) })
   const { data: trend } = useQuery({ queryKey: ['dashboard', 'trend', trendDays], queryFn: () => rpc('dashboard_trend', { p_days: trendDays }) })
+  // FDS: Total / Normal / FDS for the picked dates (hidden until update-2026-12-fds.sql is run)
+  const { data: fds } = useQuery({ queryKey: ['dashboard', 'fds', rFrom, rTo], retry: false,
+    queryFn: () => rpc('dashboard_fds', { p_from: rFrom, p_to: rTo }).catch(() => null) })
   const { data: br } = useQuery({ queryKey: ['dashboard', 'breakdown', rFrom, rTo], queryFn: () => rpc('dashboard_breakdown', { p_from: rFrom, p_to: rTo }) })
   const { data: techs } = useTechnicians()
   const { data: stats } = useTechStats(rFrom, rTo)
@@ -130,6 +133,29 @@ export default function DashboardPage() {
         <Kpi icon={Clock} label="Pending" value={s?.pending} sub={s?.rescheduled ? `incl. ${s.rescheduled} rescheduled` : "Awaiting visit"} color="from-amber-400 to-orange-500" loading={isLoading} />
         <Kpi icon={UserX} label="Unassigned" value={s?.unassigned} sub="Need a technician" color={s?.unassigned ? 'from-rose-500 to-red-600' : 'from-slate-400 to-slate-500'} loading={isLoading} />
       </div>
+
+      {fds && (
+        <div className="card p-0 overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+          <Link to="/orders" className="p-4 flex items-center gap-3 hover:bg-slate-50">
+            <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-sky-500 text-white flex items-center justify-center"><Package size={19} /></span>
+            <span><span className="block text-[10.5px] font-bold text-slate-500 uppercase tracking-[.08em]">Total requests</span>
+              <span className="block text-[22px] font-heading font-extrabold text-slate-900 tabular-nums leading-tight">{fds.total}</span>
+              <span className="block text-xs text-slate-400">{rangeLabel}</span></span>
+          </Link>
+          <Link to="/orders?fds=NORMAL" className="p-4 flex items-center gap-3 hover:bg-slate-50">
+            <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-400 to-slate-600 text-white flex items-center justify-center"><Layers size={19} /></span>
+            <span><span className="block text-[10.5px] font-bold text-slate-500 uppercase tracking-[.08em]">Normal requests</span>
+              <span className="block text-[22px] font-heading font-extrabold text-slate-900 tabular-nums leading-tight">{fds.normal}</span>
+              <span className="block text-xs text-slate-400">Without FDS</span></span>
+          </Link>
+          <Link to="/orders?fds=FDS" className="p-4 flex items-center gap-3 bg-rose-50/60 hover:bg-rose-50">
+            <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center"><Zap size={19} className="fill-white" /></span>
+            <span><span className="block text-[10.5px] font-bold text-rose-600 uppercase tracking-[.08em]">FDS requests (priority)</span>
+              <span className="block text-[22px] font-heading font-extrabold text-rose-700 tabular-nums leading-tight">{fds.fds} <span className="text-xs font-semibold text-emerald-700">· {fds.fds_completed} done</span></span>
+              <span className="block text-xs text-rose-700/80">{fds.fds_open} FDS open now{fds.fds_unassigned ? ` · ${fds.fds_unassigned} unassigned` : ''}</span></span>
+          </Link>
+        </div>
+      )}
 
       <TechStatusStrip />
 
