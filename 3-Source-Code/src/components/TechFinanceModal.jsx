@@ -1,3 +1,4 @@
+import DateInput from './ui/DateInput'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fuel, HandCoins, Plus, Trash2, ChevronLeft, ChevronRight, AlertTriangle, Loader2 } from 'lucide-react'
@@ -81,7 +82,7 @@ export default function TechFinanceModal({ tech, onClose }) {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Field label="Amount ₹ *"><input type="number" min="1" step="1" className="input" value={f.amount} onChange={(e) => setF((p) => ({ ...p, amount: e.target.value }))} placeholder="500" autoFocus /></Field>
-              <Field label="Date *" hint="Counted in this date's month"><input type="date" className="input" value={f.entry_date} max={todayIST()} onChange={(e) => setF((p) => ({ ...p, entry_date: e.target.value }))} /></Field>
+              <Field label="Date *" hint="Counted in this date's month"><DateInput className="input" value={f.entry_date} max={todayIST()} onChange={(e) => setF((p) => ({ ...p, entry_date: e.target.value }))} /></Field>
             </div>
             <Field label="Note"><input className="input" value={f.note} onChange={(e) => setF((p) => ({ ...p, note: e.target.value }))} placeholder={f.kind === 'PETROL' ? 'e.g. Week 1 travel, Kanchipuram jobs' : 'e.g. Advance paid by GPay'} /></Field>
             <button disabled={busy} className={`w-full justify-center text-sm ${f.kind === 'PETROL' ? 'btn-primary' : 'inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 disabled:opacity-60'}`}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Add {FINANCE[f.kind].label.toLowerCase()}</button>

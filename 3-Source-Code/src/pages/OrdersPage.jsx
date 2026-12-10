@@ -1,3 +1,4 @@
+import DateInput from '../components/ui/DateInput'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
@@ -242,7 +243,7 @@ function OrderFormModal({ order, techs, onClose, onSaved, jobType = 'INSTALLATIO
     <Modal title={editing ? `Edit ${J.one}` : `New ${J.one}`} subtitle={editing ? `${order.order_id} · fill in or correct details` : 'For jobs that are not in the Excel file'} onClose={onClose} width="max-w-xl">
       <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Order ID *"><input className="input" value={f.order_id} onChange={set('order_id')} required /></Field>
-        <Field label="Order Date *"><input type="date" className="input" value={f.order_date} onChange={set('order_date')} required /></Field>
+        <Field label="Order Date *"><DateInput className="input" value={f.order_date} onChange={set('order_date')} required /></Field>
         <Field label="State"><input className="input" value={f.state || ''} onChange={set('state')} placeholder="Tamil Nadu" /></Field>
         <Field label="Vendor Name"><input className="input" value={f.vendor_name || ''} onChange={set('vendor_name')} placeholder="Amazon" /></Field>
         <Field label="Customer Name *"><input className="input" value={f.customer_name} onChange={set('customer_name')} required /></Field>
@@ -308,7 +309,7 @@ function RescheduleModal({ orders, onClose, onSave }) {
       <form onSubmit={save} className="space-y-4">
         {orders.length === 1 && <p className="text-xs text-slate-500">Order date: <b>{fmtDate(orders[0].order_date)}</b>{current ? <> · currently rescheduled to <b>{fmtDate(current)}</b></> : null}</p>}
         <Field label="New visit date *" hint="The job stays in the technician's Pending list with this date.">
-          <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} required autoFocus />
+          <DateInput className="input" value={date} onChange={(e) => setDate(e.target.value)} required autoFocus />
         </Field>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn-secondary text-xs">Cancel</button>
@@ -620,9 +621,9 @@ export default function OrdersPage({ jobType = 'INSTALLATION' }) {
           extra={[{ value: '', label: 'All technicians' }, { value: 'none', label: '⚠ Unassigned' }]}
           onChange={(v) => { setF((p) => ({ ...p, tech: v })); setPage(1); setSelected(new Set()) }} />
         <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5">
-          <input type="date" className="text-xs outline-none" value={f.from} onChange={setFilter('from')} title="From date" />
+          <DateInput className="text-xs outline-none" value={f.from} onChange={setFilter('from')} title="From date" />
           <span className="text-xs text-slate-400">to</span>
-          <input type="date" className="text-xs outline-none" value={f.to} onChange={setFilter('to')} title="To date" />
+          <DateInput className="text-xs outline-none" value={f.to} onChange={setFilter('to')} title="To date" />
         </div>
         {filtersOn && <button onClick={() => { setSearchInput(''); setF({ search: '', status: '', tech: '', from: '', to: '', fds: '' }); setPage(1) }} className="btn-secondary text-xs py-2"><X size={12} /> Clear</button>}
       </div>

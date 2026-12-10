@@ -1,3 +1,4 @@
+import DateInput from '../components/ui/DateInput'
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Plus, Printer, Save, X, Trash2 } from 'lucide-react'
@@ -68,7 +69,7 @@ function BillForm({ company, onClose, onSaved }) {
           </div>
           <div className="flex justify-between items-center px-4 py-2 border-b border-[#1a3a7a] text-sm font-bold">
             <div>No. <span className="text-slate-900">{saved?.bill_number || <span className="text-slate-400 font-normal text-xs">auto on save</span>}</span></div>
-            <div className="flex items-center gap-2">Date: <input type="date" disabled={locked} value={date} onChange={(e) => setDate(e.target.value)} className="border-b border-[#1a3a7a] outline-none text-slate-900 font-normal" /></div>
+            <div className="flex items-center gap-2">Date: <DateInput disabled={locked} value={date} onChange={(e) => setDate(e.target.value)} className="border-b border-[#1a3a7a] outline-none text-slate-900 font-normal" /></div>
           </div>
           <div className="px-4 py-2 border-b border-[#1a3a7a] space-y-1 text-sm">
             {[['Name', name, setName], ['Address', address, setAddress]].map(([l, v, set]) => (

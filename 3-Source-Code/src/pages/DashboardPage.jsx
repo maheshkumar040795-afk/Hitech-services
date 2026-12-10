@@ -1,3 +1,4 @@
+import DateInput from '../components/ui/DateInput'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ComposedChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell, ResponsiveContainer, Line } from 'recharts'
@@ -119,9 +120,9 @@ export default function DashboardPage() {
             ))}
           </div>
           <div className="flex items-center gap-2 bg-white/90 border border-slate-200 rounded-xl px-3 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,.05)] focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-500/10 transition">
-            <input type="date" className="text-xs outline-none" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <DateInput className="text-xs outline-none" value={from} onChange={(e) => setFrom(e.target.value)} />
             <span className="text-xs text-slate-400">to</span>
-            <input type="date" className="text-xs outline-none" value={to} onChange={(e) => setTo(e.target.value)} />
+            <DateInput className="text-xs outline-none" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <button onClick={retrieve} className="btn-primary text-xs py-2 px-3"><Search size={12} /> Retrieve</button>
         </div>

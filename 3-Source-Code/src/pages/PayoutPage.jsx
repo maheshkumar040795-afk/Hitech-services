@@ -1,3 +1,4 @@
+import DateInput from '../components/ui/DateInput'
 import { Fragment, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -220,9 +221,9 @@ export default function PayoutPage() {
         <div className="flex items-center gap-2 flex-wrap">
           {QUICK.map((x) => <button key={x[0]} onClick={() => pick(x)} className={`chip ${quick === x[0] ? 'chip-on' : 'chip-off'}`}>{x[1]}</button>)}
           <div className="flex items-center gap-2 bg-white/90 border border-slate-200 rounded-xl px-3 py-1.5">
-            <input type="date" className="text-xs outline-none" value={from} max={to} onChange={(e) => { setQuick(''); setRange([e.target.value, to]) }} />
+            <DateInput className="text-xs outline-none" value={from} max={to} onChange={(e) => { setQuick(''); setRange([e.target.value, to]) }} />
             <span className="text-xs text-slate-400">to</span>
-            <input type="date" className="text-xs outline-none" value={to} min={from} onChange={(e) => { setQuick(''); setRange([from, e.target.value]) }} />
+            <DateInput className="text-xs outline-none" value={to} min={from} onChange={(e) => { setQuick(''); setRange([from, e.target.value]) }} />
           </div>
           <button onClick={exportXlsx} disabled={!shown.length} className="btn-secondary text-xs"><Download size={13} /> Export</button>
         </div>

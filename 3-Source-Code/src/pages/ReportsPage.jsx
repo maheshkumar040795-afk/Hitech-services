@@ -1,3 +1,4 @@
+import DateInput from '../components/ui/DateInput'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Download, Search } from 'lucide-react'
@@ -75,7 +76,7 @@ export default function ReportsPage() {
 
       <div className="card p-4 flex flex-wrap gap-3 items-end">
         {[['From', 'from'], ['To', 'to']].map(([l, k]) => (
-          <div key={k}><label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">{l}</label><input type="date" className="input py-2" value={f[k]} onChange={set(k)} /></div>
+          <div key={k}><label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">{l}</label><DateInput className="input py-2" value={f[k]} onChange={set(k)} /></div>
         ))}
         <div><label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Status</label>
           <select className="input py-2" value={f.status} onChange={set('status')}><option value="">All</option>{Object.keys(STATUS).map((k) => <option key={k} value={k}>{STATUS[k].label}</option>)}</select></div>
