@@ -421,3 +421,10 @@ No SQL to run. The office web app stays in English.
 - IDs are compared without spaces, upper/lower case or Excel's leading `'`.
 - **New Order** form: blocked when the ORDER ID exists.
 - **Google Sheet** read: still updates existing orders from the sheet (status), without making duplicates.
+
+## Update — Dec 2026 (5): dates are DD-MM-YYYY everywhere
+
+- Excel / CSV / Google Sheet DATE is read **day first**: `04/12/2026`, `04-12-2026`, `4.12.26`, `04-Dec-2026` = 4 December 2026.
+  Only a date that cannot be day-first (e.g. `12/25/2026`) is read month-first. Real Excel date cells are exact.
+- The app and every export show dates as **DD-MM-YYYY** (e.g. 04-12-2026). The template sample uses the same format.
+- Orders already uploaded with day and month swapped: `2-Supabase-Setup/fix-swapped-order-dates.sql` (STEP 1 preview, STEP 2 fix).

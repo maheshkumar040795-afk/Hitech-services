@@ -12,9 +12,11 @@ export function addDays(isoDate, n) {
 }
 
 /** '2026-10-06' → '06 Oct 26' (date-only values, no timezone shift) */
-export function fmtDate(isoDate, opts = { day: '2-digit', month: 'short', year: '2-digit' }) {
+/** 'yyyy-mm-dd' → '04-12-2026' (DD-MM-YYYY, the format used everywhere in the app and in Excel) */
+export function fmtDate(isoDate, opts) {
   if (!isoDate) return '—'
   const [y, m, d] = String(isoDate).slice(0, 10).split('-').map(Number)
+  if (!opts) return `${String(d).padStart(2, '0')}-${String(m).padStart(2, '0')}-${y}`
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { ...opts, timeZone: 'UTC' })
 }
 
@@ -25,8 +27,9 @@ export function fmtDateTime(ts, opts = { day: '2-digit', month: 'short', hour: '
 }
 
 /** timestamp → date in IST, e.g. completed date '30 Oct 26' */
-export function fmtDayIST(ts, opts = { day: '2-digit', month: 'short', year: '2-digit' }) {
+export function fmtDayIST(ts, opts) {
   if (!ts) return '—'
+  if (!opts) return fmtDate(new Date(ts).toLocaleDateString('en-CA', { timeZone: IST }))   // DD-MM-YYYY in India time
   return new Date(ts).toLocaleDateString('en-IN', { ...opts, timeZone: IST })
 }
 

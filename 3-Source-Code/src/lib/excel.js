@@ -23,7 +23,12 @@ const norm = (h) => String(h || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 const pad = (n) => String(n).padStart(2, '0')
 
-/** Excel serial / Date / '4/25/2025' / '25-04-2025' / '2025-04-25' → 'yyyy-mm-dd' or '' */
+/**
+ * Excel date cell → 'yyyy-mm-dd' or ''.
+ * Text dates are DAY first (DD-MM-YYYY / DD/MM/YYYY, as typed in India): '04/12/2026' = 4 December 2026.
+ * Only when the second part cannot be a month (e.g. '12/25/2026') is it read as month first.
+ * Real Excel date cells (numbers) are exact and need no guessing.
+ */
 export function toISODate(v) {
   if (v === null || v === undefined || v === '') return ''
   if (typeof v === 'number') {
@@ -32,15 +37,20 @@ export function toISODate(v) {
   }
   if (v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${pad(v.getMonth() + 1)}-${pad(v.getDate())}`
   const s = String(v).trim()
-  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/)
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/)            // 2026-12-04
   if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`
-  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/)
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }
+  m = s.match(/^(\d{1,2})[-/. ]([a-z]{3})[a-z]*[-/., ]+(\d{2,4})/i)      // 04-Dec-2026, 4 December 2026
+  if (m && MON[m[2].toLowerCase()]) {
+    const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]
+    return `${y}-${pad(MON[m[2].toLowerCase()])}-${pad(m[1])}`
+  }
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})(?:\s|$)/)      // 04-12-2026 / 04/12/2026
   if (m) {
     let [, a, b, y] = m
     a = +a; b = +b; y = +y < 100 ? 2000 + +y : +y
-    // Amazon sheets use M/D/YYYY. If the first part can't be a month, treat as D/M/YYYY.
-    let month = a, day = b
-    if (a > 12 && b <= 12) { month = b; day = a }
+    let day = a, month = b
+    if (b > 12 && a <= 12) { day = b; month = a }   // 12/25/2026 can only be month first
     if (month < 1 || month > 12 || day < 1 || day > 31) return ''
     return `${y}-${pad(month)}-${pad(day)}`
   }
@@ -54,7 +64,8 @@ export async function parseOrdersFile(file) {
 
 /** Same as parseOrdersFile, for file bytes that did not come from a file picker (Google Sheet import) */
 export function parseOrdersBuffer(buffer) {
-  const wb = XLSX.read(buffer, { type: 'array' })
+  // raw: CSV / Google Sheet dates stay text, so '04/12/2026' is read day-first (SheetJS would read it US month-first)
+  const wb = XLSX.read(buffer, { type: 'array', raw: true })
   const ws = wb.Sheets[wb.SheetNames[0]]
   const raw = XLSX.utils.sheet_to_json(ws, { defval: '', raw: true })
   if (!raw.length) throw new Error('The sheet has no data rows')
@@ -103,9 +114,9 @@ export function downloadOrdersTemplate() {
   const wb = XLSX.utils.book_new()
   const ws = XLSX.utils.aoa_to_sheet([
     ORDER_SHEET_COLUMNS,
-    ['11/2/2026', 'Tamil Nadu', 'Amazon', '404-2330510-9169150', 'Suresh', '9585986893', 'TV Installation Service (PP)', 'PHILIPS', 'TELEVISION', 'TIRUNELVELI', '627102', 'Azar', 'NOT_SERVICED'],
-    ['11/2/2026', 'Tamil Nadu', 'Amazon', '403-5405966-8456307', 'Sathiyaraj', '9698787620', 'TV Installation Service (PP)', 'PHILIPS', 'TELEVISION', 'ARIYALUR', '612903', 'Karthikeyan J', 'COMPLETED'],
-    ['11/2/2026', 'Tamil Nadu', 'Amazon', '171-4273629-9033140', 'Gokulsendrayan', '6380241141', 'TV Installation Service', 'Visio World', 'TELEVISION', 'ERODE', '638504', 'Kavinesh', 'Physically completed'],
+    ['04-12-2026', 'Tamil Nadu', 'Amazon', '404-2330510-9169150', 'Suresh', '9585986893', 'TV Installation Service (PP)', 'PHILIPS', 'TELEVISION', 'TIRUNELVELI', '627102', 'Azar', 'NOT_SERVICED'],
+    ['04-12-2026', 'Tamil Nadu', 'Amazon', '403-5405966-8456307', 'Sathiyaraj', '9698787620', 'TV Installation Service (PP)', 'PHILIPS', 'TELEVISION', 'ARIYALUR', '612903', 'Karthikeyan J', 'COMPLETED'],
+    ['04-12-2026', 'Tamil Nadu', 'Amazon', '171-4273629-9033140', 'Gokulsendrayan', '6380241141', 'TV Installation Service', 'Visio World', 'TELEVISION', 'ERODE', '638504', 'Kavinesh', 'Physically completed'],
   ])
   ws['!cols'] = [12, 14, 18, 22, 18, 14, 30, 14, 14, 16, 10, 16, 20].map((wch) => ({ wch }))
   XLSX.utils.book_append_sheet(wb, ws, 'Orders')
