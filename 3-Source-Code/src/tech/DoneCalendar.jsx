@@ -1,3 +1,4 @@
+import { fmtDayIST } from '../lib/format'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, CheckCircle2, Wrench, Hammer, Banknote, MapPin, IndianRupee, CalendarDays, Loader2 } from 'lucide-react'
@@ -13,7 +14,7 @@ const monthEnd = (m) => { const d = new Date(`${shiftMonth(m, 1)}T00:00:00Z`); d
 const time = (ts) => new Date(ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 const monthTitle = (m) => new Date(`${m}T00:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const dayTitle = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-const shortDay = (ts) => new Date(ts).toLocaleDateString(locale(), { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+const shortDay = (ts) => fmtDayIST(ts)   // DD-MM-YYYY
 
 /**
  * HT Jobs → Done: month calendar. Tap a day (or "Whole month") to see the completed jobs with

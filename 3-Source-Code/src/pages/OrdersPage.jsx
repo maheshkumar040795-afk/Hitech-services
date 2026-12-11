@@ -49,6 +49,15 @@ async function rateItems(jobType) {
 
 // ── Upload: preview → import → result ─────────────────────────────────────────
 const idKey = (v) => String(v || '').replace(/[\s']/g, '').toUpperCase()
+// A date that is far from today but becomes ~today when day and month are swapped was almost
+// surely typed / saved month-first (12-11-2026 meant 11-12-2026). Amazon orders are always recent.
+const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5)
+const swapDM = (iso) => { const [y, m, d] = String(iso).split('-'); return +d <= 12 && m !== d ? `${y}-${d}-${m}` : null }
+const looksSwapped = (iso, today) => {
+  if (!iso) return false
+  const sw = swapDM(iso)
+  return !!sw && Math.abs(dayDiff(iso, today)) > 20 && Math.abs(dayDiff(sw, today)) <= 20
+}
 
 function UploadModal({ file, parsed, onClose, onDone, jobType = 'INSTALLATION', fromSheet = false }) {
   const J = JOB_TYPES[jobType]
@@ -58,6 +67,9 @@ function UploadModal({ file, parsed, onClose, onDone, jobType = 'INSTALLATION', 
   // Excel / template upload: order IDs already in the app are skipped (never added twice or changed).
   // Google Sheet read: existing orders are updated from the sheet (status), still never duplicated.
   const skipExisting = !fromSheet
+  const today = todayIST()
+  const swapped = parsed.rows.filter((r) => looksSwapped(r.order_date, today))
+  const [fixSwap, setFixSwap] = useState(true)
   const ids = parsed.rows.map((r) => idKey(r.order_id)).filter(Boolean)
   const inFileDup = ids.length - new Set(ids).size
   const { data: existing } = useQuery({
@@ -76,7 +88,8 @@ function UploadModal({ file, parsed, onClose, onDone, jobType = 'INSTALLATION', 
   const run = async () => {
     setBusy(true)
     try {
-      const r = await rpc('import_orders', { p_rows: parsed.rows, p_filename: file.name, ...(jobType === 'REPAIR' ? { p_job_type: 'REPAIR' } : {}), ...(skipExisting ? { p_skip_existing: true } : {}) })
+      const rows = fixSwap && swapped.length ? parsed.rows.map((r) => (looksSwapped(r.order_date, today) ? { ...r, order_date: swapDM(r.order_date) } : r)) : parsed.rows
+      const r = await rpc('import_orders', { p_rows: rows, p_filename: file.name, ...(jobType === 'REPAIR' ? { p_job_type: 'REPAIR' } : {}), ...(skipExisting ? { p_skip_existing: true } : {}) })
       setResult(r)
       onDone()
       toast(`Upload done: ${r.created} new${r.updated ? `, ${r.updated} updated` : ''}${r.skipped ? `, ${r.skipped} duplicate skipped` : ''}${r.failed ? `, ${r.failed} failed` : ''}`, r.failed ? 'info' : 'success')
@@ -107,6 +120,16 @@ function UploadModal({ file, parsed, onClose, onDone, jobType = 'INSTALLATION', 
               </tbody>
             </table>
           </div>
+          {swapped.length > 0 && (
+            <div className="rounded-xl border-2 border-red-300 bg-red-50 p-3 mb-3 text-xs text-red-900">
+              <p className="font-bold flex items-center gap-1"><AlertTriangle size={13} /> {swapped.length} row{swapped.length === 1 ? '' : 's'}: the date looks swapped (month-day)</p>
+              <p className="mt-1">Example: file says <b>{fmtDate(swapped[0].order_date)}</b> — today is {fmtDate(today)}, so it is probably <b>{fmtDate(swapDM(swapped[0].order_date))}</b>.</p>
+              <label className="mt-2 flex items-center gap-2 font-semibold cursor-pointer">
+                <input type="checkbox" checked={fixSwap} onChange={(e) => setFixSwap(e.target.checked)} />
+                Correct them to day-month-year ({fmtDate(swapDM(swapped[0].order_date))})
+              </label>
+            </div>
+          )}
           {skipExisting && (existing?.size > 0 || inFileDup > 0) && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-3 text-xs text-amber-900">
               <p className="font-semibold flex items-center gap-1"><AlertTriangle size={13} /> Duplicate ORDER IDs will be skipped</p>

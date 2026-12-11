@@ -351,8 +351,8 @@ function JobDetail({ job, onClose, refresh }) {
               [t('Phone'), job.phone_no || '—'],
               [t('Address'), [job.address, job.location].filter(Boolean).join(', ') || '—'],
               [t('Pin code'), job.pin_code || '—'],
-              [t('Order date'), fmtDate(job.order_date, { day: 'numeric', month: 'short', year: 'numeric' })],
-              ...(job.rescheduled_date ? [[t('Rescheduled to'), fmtDate(job.rescheduled_date, { day: 'numeric', month: 'short', year: 'numeric' })]] : []),
+              [t('Order date'), fmtDate(job.order_date)],
+              ...(job.rescheduled_date ? [[t('Rescheduled to'), fmtDate(job.rescheduled_date)]] : []),
               ...(!isOpen(job) ? [[t(job.status === 'COMPLETED' ? 'Completed on' : 'Closed'), fmtDateTime(job.closed_at)]] : []),
               ...(job.status === 'COMPLETED' ? [[t('Payment'), (job.payment_mode === 'AMAZON' ? t('Paid on Amazon') : t('{amt} collected from customer', { amt: fmtMoney(job.cod_amount) }))]] : []),
             ].map(([l, v]) => (
@@ -426,7 +426,7 @@ function DoneCard({ job }) {
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-sm font-bold text-emerald-700"><CheckCircle2 size={16} /> {t(job.job_type === 'REPAIR' ? 'Repair completed' : 'Completed')}</span>
         {job._queued ? <span className="text-[11px] font-bold text-sky-700 flex items-center gap-1"><UploadCloud size={13} /> {t('Waiting to send')}</span>
-          : <span className="text-xs font-semibold text-slate-500">{fmtDayIST(job.closed_at, { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+          : <span className="text-xs font-semibold text-slate-500">{fmtDayIST(job.closed_at)}</span>}
       </div>
       <div className="flex items-start gap-2 text-[15px] text-slate-800"><Wrench size={15} className="text-slate-400 mt-1 flex-shrink-0" /><span className="font-semibold">{job.installed_item || job.service || '—'}</span></div>
       <div className="flex items-center gap-2 text-sm"><Banknote size={15} className="text-slate-400 flex-shrink-0" />
@@ -453,7 +453,7 @@ function JobCard({ job, onOpen, isNew }) {
             {job.is_fds && <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center gap-0.5"><Zap size={10} className="fill-white" /> {t('FDS · PRIORITY')}</span>}
             {job.job_type === 'REPAIR' && <span className="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center gap-0.5"><Hammer size={10} /> {t('REPAIR')}</span>}
             {isOpen(job)
-              ? <span className={`text-xs font-semibold ${overdue ? 'text-red-600' : job.status === 'RESCHEDULED' ? 'text-sky-700' : 'text-slate-400'}`}>{job.status === 'RESCHEDULED' ? <CalendarClock size={12} className="inline -mt-0.5" /> : <CalendarDays size={12} className="inline -mt-0.5" />} {job.status === 'RESCHEDULED' ? t('Rescheduled · ') : ''}{fmtDate(visitDate(job), { day: 'numeric', month: 'short' })}{overdue ? t(' · overdue') : ''}</span>
+              ? <span className={`text-xs font-semibold ${overdue ? 'text-red-600' : job.status === 'RESCHEDULED' ? 'text-sky-700' : 'text-slate-400'}`}>{job.status === 'RESCHEDULED' ? <CalendarClock size={12} className="inline -mt-0.5" /> : <CalendarDays size={12} className="inline -mt-0.5" />} {job.status === 'RESCHEDULED' ? t('Rescheduled · ') : ''}{fmtDate(visitDate(job))}{overdue ? t(' · overdue') : ''}</span>
               : <StatusPill status={job.status} />}
             {job._queued && <span className="text-[10px] font-bold text-sky-700 flex items-center gap-0.5"><UploadCloud size={11} /> {t('Waiting to send')}</span>}
           </div>
@@ -465,7 +465,7 @@ function JobCard({ job, onOpen, isNew }) {
             <p className="text-sm text-slate-600 truncate">{[job.service, job.brand].filter(Boolean).join(' · ')}</p>
             <p className="text-sm text-slate-500 truncate mt-0.5"><MapPin size={12} className="inline -mt-0.5" /> {[job.location, job.pin_code].filter(Boolean).join(' · ') || '—'}</p>
             {isOpen(job) && Number(job.collect_amount) > 0 && <p className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-red-50 text-red-700 text-xs font-bold"><Banknote size={12} /> {t('Collect {amt}', { amt: fmtMoney(job.collect_amount) })}</p>}
-            {job.status === 'COMPLETED' && <p className="text-sm font-bold text-emerald-700 mt-1">{job.payment_mode === 'AMAZON' ? t('Paid on Amazon') : t('{amt} collected from customer', { amt: fmtMoney(job.cod_amount) })} <span className="font-medium text-slate-400">· {fmtDayIST(job.closed_at, { day: 'numeric', month: 'short' })}</span></p>}
+            {job.status === 'COMPLETED' && <p className="text-sm font-bold text-emerald-700 mt-1">{job.payment_mode === 'AMAZON' ? t('Paid on Amazon') : t('{amt} collected from customer', { amt: fmtMoney(job.cod_amount) })} <span className="font-medium text-slate-400">· {fmtDayIST(job.closed_at)}</span></p>}
             {job.status === 'COMPLETED' && job.installed_item && <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1"><Wrench size={11} /> {job.installed_item}</p>}
           </div>
           <ChevronRight size={20} className="text-slate-300 mt-2 flex-shrink-0" />
@@ -545,7 +545,7 @@ function SalaryCard({ label, m, current, onOpen }) {
         </div>
         <div className="mt-1.5 pt-1.5 border-t border-white/10">
           <p className={`text-lg font-heading font-extrabold tabular-nums leading-none ${net < 0 ? 'text-red-300' : 'text-emerald-300'}`}>{net < 0 ? `− ${fmtMoney(-net)}` : fmtMoney(net)}</p>
-          <p className="text-[10px] text-slate-300/90 mt-0.5">{paid && net === 0 ? t('Salary paid ✓ {d}', { d: fmtDayIST(m.paid_at, { day: 'numeric', month: 'short' }) }) : t(net < 0 ? 'You owe office' : 'Net salary')}</p>
+          <p className="text-[10px] text-slate-300/90 mt-0.5">{paid && net === 0 ? t('Salary paid ✓ {d}', { d: fmtDayIST(m.paid_at) }) : t(net < 0 ? 'You owe office' : 'Net salary')}</p>
         </div>
       </>}
     </button>
@@ -579,7 +579,7 @@ function SalarySheet({ label, m, onClose }) {
             <p className="text-base font-bold text-slate-900">{t('Net salary')}</p>
             <p className={`text-2xl font-heading font-extrabold tabular-nums ${Number(m.net) < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{Number(m.net) < 0 ? `− ${fmtMoney(-m.net)}` : fmtMoney(m.net)}</p>
           </div>
-          {paid && <Row l={t('Salary paid')} sub={fmtDayIST(m.paid_at, { day: 'numeric', month: 'short', year: 'numeric' })} v={`− ${fmtMoney(m.paid)}`} c="text-emerald-700" />}
+          {paid && <Row l={t('Salary paid')} sub={fmtDayIST(m.paid_at)} v={`− ${fmtMoney(m.paid)}`} c="text-emerald-700" />}
           {paid && <Row l={t('Balance')} v={fmtMoney(m.balance)} c={Number(m.balance) === 0 ? 'text-emerald-700' : 'text-slate-900'} />}
         </div>
         {entries.length > 0 && (
@@ -590,7 +590,7 @@ function SalarySheet({ label, m, onClose }) {
                 <div key={i} className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${e.kind === 'PETROL' ? 'bg-sky-50' : 'bg-rose-50'}`}>
                   <div className="flex-1 min-w-0">
                     <p className={`text-sm font-bold ${e.kind === 'PETROL' ? 'text-sky-800' : 'text-rose-800'}`}>{t(e.kind === 'PETROL' ? 'Petrol allowance' : 'Salary advance')}</p>
-                    <p className="text-xs text-slate-500 truncate">{fmtDate(e.date, { day: 'numeric', month: 'short', year: 'numeric' })}{e.note ? ` · ${e.note}` : ''}</p>
+                    <p className="text-xs text-slate-500 truncate">{fmtDate(e.date)}{e.note ? ` · ${e.note}` : ''}</p>
                   </div>
                   <p className={`text-base font-extrabold tabular-nums ${e.kind === 'PETROL' ? 'text-sky-700' : 'text-rose-600'}`}>{e.kind === 'PETROL' ? '+' : '−'} {fmtMoney(e.amount)}</p>
                 </div>
