@@ -20,6 +20,7 @@ const TechniciansPage = lazy(() => import('./pages/TechniciansPage'))
 const AuditPage = lazy(() => import('./pages/AuditPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const BillingPage = lazy(() => import('./pages/BillingPage'))
+const AttendancePage = lazy(() => import('./pages/AttendancePage'))
 const IdCardsPage = lazy(() => import('./pages/IdCardsPage'))
 const RatesPage = lazy(() => import('./pages/RatesPage'))
 const PayoutPage = lazy(() => import('./pages/PayoutPage'))
@@ -100,6 +101,7 @@ function AppRoutes() {
         <Route path="orders" element={<OrdersPage key="orders" />} />
         <Route path="repairs" element={<OrdersPage key="repairs" jobType="REPAIR" />} />
         <Route path="technicians" element={<TechniciansPage />} />
+        <Route path="attendance" element={<AttendancePage />} />
         <Route path="billing" element={<BillingPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="reports" element={<OfficeRoute adminOnly><ReportsPage /></OfficeRoute>} />

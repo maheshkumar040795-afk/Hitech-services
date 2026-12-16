@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   LayoutDashboard, ClipboardList, Hammer, Wrench, FileBarChart2, History, Users, Settings,
-  LogOut, Contact2 as IdCard, Wallet, BadgeIndianRupee, ChevronLeft, ChevronRight, Wifi, WifiOff, Receipt, Menu, X,
+  LogOut, Contact2 as IdCard, Wallet, BadgeIndianRupee, ChevronLeft, ChevronRight, Wifi, WifiOff, Receipt, Menu, X, Clock, LogIn,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
@@ -13,6 +13,8 @@ import WelcomeModal from '../WelcomeModal'
 import { OnlineTechsContext, useOnlineTechsLive } from '../../hooks/usePresence'
 import { ShieldCheck, CalendarDays, KeyRound as KeyIcon } from 'lucide-react'
 import Logo from '../Logo'
+import { useMyAttendance, useAttendanceActions, daySummary, dur } from '../../lib/attendance'
+import { errMsg } from '../../lib/supabase'
 
 const NAV_ITEMS = [
   { to: '/',            label: 'Dashboard',   icon: LayoutDashboard, exact: true },
@@ -20,6 +22,7 @@ const NAV_ITEMS = [
   { to: '/repairs',     label: 'Repairs',     icon: Hammer },
   { to: '/technicians', label: 'Technicians', icon: Wrench },
   { to: '/billing',     label: 'Billing',     icon: Receipt },
+  { to: '/attendance',  label: 'Attendance',  icon: Clock },
   { to: '/payouts',     label: 'Technician Payout', icon: Wallet,  adminOnly: true },
   { to: '/rates',       label: 'Rate Config', icon: BadgeIndianRupee, adminOnly: true },
   { to: '/reports',     label: 'Reports',     icon: FileBarChart2, adminOnly: true },
@@ -69,7 +72,16 @@ export default function AppShell() {
   }, [pinResets, toast])
 
   const onlineTechs = useOnlineTechsLive(true)   // who has HT Jobs open right now
-  const handleLogout = async () => { await logout(); navigate('/login') }
+  // Office attendance: header pill + "check out too?" when logging out while checked in
+  const { data: att } = useMyAttendance(user?.id)
+  const { checkIn, checkOut } = useAttendanceActions()
+  const attSum = att?.ready ? daySummary(att.rows, true) : null
+  const handleLogout = async () => {
+    if (attSum?.open && confirm('You are still checked in. Check out for today as well?')) {
+      try { await checkOut() } catch (e) { toast(errMsg(e), 'error') }
+    }
+    await logout(); navigate('/login')
+  }
   const items = NAV_ITEMS.filter((i) => !i.adminOnly || isAdmin)
 
   const Sidebar = ({ mobile = false }) => (
@@ -156,10 +168,16 @@ export default function AppShell() {
               </p>
             </div>
           </div>
+          <div className="flex items-center gap-2">
+          {att?.ready && (attSum?.open
+            ? <button onClick={() => navigate('/attendance')} className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20" title="Attendance"><Clock size={12} /> <span className="hidden sm:inline">Working</span> {dur(attSum.workedMin)}</button>
+            : <button onClick={async () => { try { await checkIn(); toast('Checked in — have a good day!', 'success') } catch (e) { toast(errMsg(e), 'error') } }}
+                className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-500/30 hover:bg-amber-200" title="Mark today's attendance"><LogIn size={12} /> {attSum ? 'Check in again' : 'Check in'}</button>)}
           <div className={`flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full ring-1 ring-inset ${connected ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-slate-100 text-slate-500 ring-slate-300/50'}`}
                title={connected ? 'Live updates on' : 'Live updates reconnecting'}>
             {connected ? <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-dot" /> : <WifiOff size={11} />}
             {connected ? 'Live' : 'Offline'}
+          </div>
           </div>
         </header>
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">

@@ -428,3 +428,14 @@ No SQL to run. The office web app stays in English.
   Only a date that cannot be day-first (e.g. `12/25/2026`) is read month-first. Real Excel date cells are exact.
 - The app and every export show dates as **DD-MM-YYYY** (e.g. 04-12-2026). The template sample uses the same format.
 - Orders already uploaded with day and month swapped: `2-Supabase-Setup/fix-swapped-order-dates.sql` (STEP 1 preview, STEP 2 fix).
+
+## Update — Dec 2026 (6): office staff attendance
+
+**Run once:** `2-Supabase-Setup/update-2026-12-attendance.sql` in Supabase → SQL Editor.
+
+- New menu **Attendance** (office logins only — technicians are not included).
+- **Check in** when arriving, **Check out** when leaving (also from the pill at the top right of every screen; logging out asks "check out too?").
+  Going out / lunch: check out, then check in again — worked time = sum of the check-ins, the gaps = break time.
+- Only **today** can be marked. Past days without attendance are **locked** (blurred, "Missed") — staff cannot add them.
+- **Admin only** (Attendance → Office staff): pick any date, see everyone's first in / last out / worked / break, **Add** or **Edit** times (several check-ins per day), delete (password). Month Excel export.
+  Entries added or changed by the admin show a violet shield and are logged in the Activity Log.
