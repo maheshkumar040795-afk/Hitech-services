@@ -2,12 +2,13 @@ import DateInput from '../components/ui/DateInput'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { Search, Upload, Download, Eye, MessageSquare, X, ChevronLeft, ChevronRight, Plus, FileDown, Trash2, AlertTriangle, CheckCircle2, Pencil, MapPin, CalendarClock, Save, Sheet, Loader2, Home, Camera, Zap } from 'lucide-react'
+import { Search, Upload, Download, Eye, MessageSquare, X, ChevronLeft, ChevronRight, Plus, FileDown, Trash2, AlertTriangle, CheckCircle2, Pencil, MapPin, CalendarClock, Save, Sheet, Loader2, Home, Camera, Zap, IndianRupee } from 'lucide-react'
 import { supabase, rpc, errMsg, fetchAll, safeSearch, fetchSheetViaFunction } from '../lib/supabase'
 import { fmtDate, fmtDateTime, fmtDayIST, STATUS, PAYMENT, payLabel, todayIST, techLabel, isUrl, ownLabel, JOB_TYPES } from '../lib/format'
 import { parseOrdersFile, parseOrdersBuffer, fetchGoogleSheet, downloadOrdersTemplate, downloadXlsx, downloadFdsTemplate, parseFdsFile } from '../lib/excel'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../context/AuthContext'
+import OrderFinanceModal from '../components/OrderFinanceModal'
 import { useTechnicians } from '../hooks/useData'
 import OrderDrawer from '../components/OrderDrawer'
 import TechPicker from '../components/TechPicker'
@@ -491,6 +492,7 @@ export default function OrdersPage({ jobType = 'INSTALLATION' }) {
   const [showNew, setShowNew] = useState(false)
   const [showSheet, setShowSheet] = useState(false)
   const [editOrder, setEditOrder] = useState(null)
+  const [financeOrder, setFinanceOrder] = useState(null)   // ₹ petrol allowance for this order
   const [resched, setResched] = useState(null) // orders being rescheduled
   const [completing, setCompleting] = useState(null) // order the office is marking Completed
   const [bulkTech, setBulkTech] = useState('')
@@ -597,6 +599,7 @@ export default function OrdersPage({ jobType = 'INSTALLATION' }) {
       {upload && <UploadModal {...upload} jobType={jobType} onClose={() => setUpload(null)} onDone={refresh} />}
       {showSheet && <GoogleSheetModal onClose={() => setShowSheet(false)} onParsed={(u) => { setShowSheet(false); setUpload({ ...u, fromSheet: true }) }} />}
       {showNew && <OrderFormModal techs={techs} jobType={jobType} onClose={() => setShowNew(false)} onSaved={refresh} />}
+      {financeOrder && <OrderFinanceModal order={financeOrder} techName={techs.find((t) => t.id === financeOrder.technician_id)?.name} onClose={() => setFinanceOrder(null)} />}
       {editOrder && <OrderFormModal order={editOrder} techs={techs} jobType={jobType} onClose={() => setEditOrder(null)} onSaved={refresh} />}
       {completing && <CompleteModal order={completing} techs={techs} jobType={jobType} onClose={() => setCompleting(null)} onSaved={() => { refresh(); setSelected(new Set()) }} />}
       {resched && <RescheduleModal orders={resched} onClose={() => setResched(null)}
@@ -768,6 +771,7 @@ export default function OrdersPage({ jobType = 'INSTALLATION' }) {
                         <span className="text-[9px] text-slate-400">{fmtDateTime(o.modified_at)}</span></div> : <span className="text-slate-300 text-xs">—</span>}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
+                      <button onClick={() => setFinanceOrder(o)} title={o.technician_id ? 'Petrol allowance for this job' : 'Assign a technician first'} className={`p-1.5 rounded-lg hover:bg-sky-50 hover:text-sky-600 ${o.technician_id ? 'text-sky-500' : 'text-slate-300'}`}><IndianRupee size={14} /></button>
                       <button onClick={() => setEditOrder(o)} title="Edit order" className="p-1.5 rounded-lg hover:bg-brand-50 text-slate-400 hover:text-brand-600"><Pencil size={14} /></button>
                       <button onClick={() => setDetailId(o.id)} title="View details" className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-brand-600"><Eye size={14} /></button>
                     </td>

@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   LayoutDashboard, ClipboardList, Hammer, Wrench, FileBarChart2, History, Users, Settings,
-  LogOut, Contact2 as IdCard, Wallet, BadgeIndianRupee, ChevronLeft, ChevronRight, Wifi, WifiOff, Receipt, Menu, X, Clock, LogIn,
+  LogOut, Contact2 as IdCard, Wallet, BadgeIndianRupee, ChevronLeft, ChevronRight, Wifi, WifiOff, Receipt, Menu, X, Clock, LogIn, Fuel,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
@@ -15,6 +15,8 @@ import { ShieldCheck, CalendarDays, KeyRound as KeyIcon } from 'lucide-react'
 import Logo from '../Logo'
 import { useMyAttendance, useAttendanceActions, daySummary, dur } from '../../lib/attendance'
 import { errMsg } from '../../lib/supabase'
+import { usePendingFinance } from '../../lib/financeRequests'
+import ApprovalAlert from '../ApprovalAlert'
 
 const NAV_ITEMS = [
   { to: '/',            label: 'Dashboard',   icon: LayoutDashboard, exact: true },
@@ -23,6 +25,7 @@ const NAV_ITEMS = [
   { to: '/technicians', label: 'Technicians', icon: Wrench },
   { to: '/billing',     label: 'Billing',     icon: Receipt },
   { to: '/attendance',  label: 'Attendance',  icon: Clock },
+  { to: '/approvals',   label: 'Approvals',   icon: Fuel,          adminOnly: true },
   { to: '/payouts',     label: 'Technician Payout', icon: Wallet,  adminOnly: true },
   { to: '/rates',       label: 'Rate Config', icon: BadgeIndianRupee, adminOnly: true },
   { to: '/reports',     label: 'Reports',     icon: FileBarChart2, adminOnly: true },
@@ -71,6 +74,7 @@ export default function AppShell() {
     seenResets.current = ids
   }, [pinResets, toast])
 
+  const { data: pendingFinance = [] } = usePendingFinance(isAdmin)   // petrol allowance waiting for the admin
   const onlineTechs = useOnlineTechsLive(true)   // who has HT Jobs open right now
   // Office attendance: header pill + "check out too?" when logging out while checked in
   const { data: att } = useMyAttendance(user?.id)
@@ -115,6 +119,9 @@ export default function AppShell() {
             {isActive && <span className="absolute -left-2.5 top-2 bottom-2 w-1 rounded-r-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,.9)]" />}
             <item.icon size={17} className={`flex-shrink-0 transition-transform duration-200 ${isActive ? '' : 'group-hover:scale-110'}`} />
             {(!collapsed || mobile) && <span className="truncate">{item.label}</span>}
+            {item.to === '/approvals' && pendingFinance.length > 0 && (
+              <span title="Waiting for approval" className={`${collapsed && !mobile ? 'absolute top-1 right-1' : 'ml-auto'} min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-ink-900 animate-pulse`}>{pendingFinance.length}</span>
+            )}
             {item.to === '/technicians' && pinResets.length > 0 && (
               <span title="Forgot PIN requests" className={`${collapsed && !mobile ? 'absolute top-1 right-1' : 'ml-auto'} min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-ink-900`}>{pinResets.length}</span>
             )}
@@ -145,8 +152,10 @@ export default function AppShell() {
         lines={[
           <><ShieldCheck size={16} className="text-brand-600 flex-shrink-0" /> Signed in to the Hitech Services operations dashboard</>,
           <><CalendarDays size={16} className="text-brand-600 flex-shrink-0" /> Live orders, technicians and reports are ready</>,
+          ...(pendingFinance.length ? [<><Fuel size={16} className="text-amber-600 flex-shrink-0" /> {pendingFinance.length} petrol allowance request{pendingFinance.length > 1 ? 's' : ''} waiting for approval</>] : []),
           ...(pinResets.length ? [<><KeyIcon size={16} className="text-amber-600 flex-shrink-0" /> {pinResets.length} technician{pinResets.length > 1 ? 's' : ''} asked for a new PIN</>] : []),
         ]} closeLabel="Go to dashboard" />
+      {isAdmin && <ApprovalAlert pending={pendingFinance} />}
       <div className="hidden lg:flex"><Sidebar /></div>
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">

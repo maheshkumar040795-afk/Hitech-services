@@ -439,3 +439,14 @@ No SQL to run. The office web app stays in English.
 - Only **today** can be marked. Past days without attendance are **locked** (blurred, "Missed") — staff cannot add them.
 - **Admin only** (Attendance → Office staff): pick any date, see everyone's first in / last out / worked / break, **Add** or **Edit** times (several check-ins per day), delete (password). Month Excel export.
   Entries added or changed by the admin show a violet shield and are logged in the Activity Log.
+
+## Update — Dec 2026 (7): petrol allowance per order, with admin approval
+
+**Run once:** `2-Supabase-Setup/update-2026-12-petrol-approval.sql` (after the attendance update).
+
+- Installation Orders / Repairs → **₹** on an order (technician must be assigned): amount (200 by default) + note.
+  Office staff → **Submit for admin approval** (pending). Admin → added and approved at once.
+- **Approvals** (admin menu, amber count badge): approve / reject (reason required), one by one or selected; last 30 days history.
+- Pop-up for the admin when requests are waiting: at once for new ones, again every 2 hours and at each login while any are still waiting. Requests older than 1 day are red.
+- Only **approved** petrol reaches the technician: HT Jobs salary (petrol + net), Technician Payout. Approved money counts in the month it is approved.
+- Technicians → ₹ Finance shows "Waiting for approval" / "Rejected" entries; totals use approved only. Activity Log: asked / approved / rejected.

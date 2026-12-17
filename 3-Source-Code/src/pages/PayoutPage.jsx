@@ -93,7 +93,7 @@ export default function PayoutPage() {
       const old = (e) => e?.code === '42703'   // older database without the newer columns
       // Petrol allowance / salary advance in this period (by entry date); older database → none
       const financeQ = supabase.from('tech_finance').select('*').gte('entry_date', from).lte('entry_date', to).order('entry_date')
-        .then(({ data, error }) => (error ? [] : data))
+        .then(({ data, error }) => (error ? [] : data.filter((e) => !e.status || e.status === 'APPROVED')))   // waiting / rejected petrol is not paid
       const [jobs, ratesRes, finance] = await Promise.all([
         load(cols + ', installed_item, job_type')
           .catch((e) => { if (old(e)) return load(cols + ', installed_item'); throw e })

@@ -41,7 +41,7 @@ export default function TechFinanceModal({ tech, onClose }) {
     },
   })
   const refresh = () => ['tech-finance', 'payout'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }))
-  const sum = (k) => rows.filter((r) => r.kind === k).reduce((s, r) => s + Number(r.amount), 0)
+  const sum = (k) => rows.filter((r) => r.kind === k && (!r.status || r.status === 'APPROVED')).reduce((s, r) => s + Number(r.amount), 0)
   const petrol = sum('PETROL'), advance = sum('ADVANCE')
 
   const add = async (e) => {
@@ -105,7 +105,9 @@ export default function TechFinanceModal({ tech, onClose }) {
                 <div key={r.id} className="flex items-center gap-3 px-3 py-2.5">
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ring-1 ring-inset flex items-center gap-1 ${m.chip}`}><m.icon size={11} /> {m.short}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-slate-800"><b className={m.text}>{m.sign} {fmtMoney(r.amount)}</b> <span className="text-slate-400 text-xs">· {fmtDate(r.entry_date)}</span></p>
+                    <p className="text-sm text-slate-800"><b className={m.text}>{m.sign} {fmtMoney(r.amount)}</b> <span className="text-slate-400 text-xs">· {fmtDate(r.entry_date)}</span>
+                      {r.status === 'PENDING' && <span className="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Waiting for approval</span>}
+                      {r.status === 'REJECTED' && <span className="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-700">Rejected</span>}</p>
                     {(r.note || r.creator?.name) && <p className="text-xs text-slate-500 truncate">{r.note}{r.note && r.creator?.name ? ' · ' : ''}{r.creator?.name && <span className="text-slate-400">by {r.creator.name}</span>}</p>}
                   </div>
                   <button onClick={() => remove(r)} title="Delete" className="p-1.5 rounded-lg text-slate-300 hover:text-red-600 hover:bg-red-50"><Trash2 size={14} /></button>

@@ -21,6 +21,7 @@ const AuditPage = lazy(() => import('./pages/AuditPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const BillingPage = lazy(() => import('./pages/BillingPage'))
 const AttendancePage = lazy(() => import('./pages/AttendancePage'))
+const ApprovalsPage = lazy(() => import('./pages/ApprovalsPage'))
 const IdCardsPage = lazy(() => import('./pages/IdCardsPage'))
 const RatesPage = lazy(() => import('./pages/RatesPage'))
 const PayoutPage = lazy(() => import('./pages/PayoutPage'))
@@ -109,6 +110,7 @@ function AppRoutes() {
         <Route path="users" element={<OfficeRoute adminOnly><UsersPage /></OfficeRoute>} />
         <Route path="id-cards" element={<OfficeRoute adminOnly><IdCardsPage /></OfficeRoute>} />
         <Route path="rates" element={<OfficeRoute adminOnly><RatesPage /></OfficeRoute>} />
+        <Route path="approvals" element={<OfficeRoute adminOnly><ApprovalsPage /></OfficeRoute>} />
         <Route path="payouts" element={<OfficeRoute adminOnly><PayoutPage /></OfficeRoute>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
