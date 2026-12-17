@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   LayoutDashboard, ClipboardList, Hammer, Wrench, FileBarChart2, History, Users, Settings,
-  LogOut, Contact2 as IdCard, Wallet, BadgeIndianRupee, ChevronLeft, ChevronRight, Wifi, WifiOff, Receipt, Menu, X, Clock, LogIn, Fuel,
+  LogOut, Contact2 as IdCard, Wallet, BadgeIndianRupee, ChevronLeft, ChevronRight, Wifi, WifiOff, Receipt, Menu, X, Clock, LogIn, Fuel, FileText,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
@@ -26,6 +26,7 @@ const NAV_ITEMS = [
   { to: '/billing',     label: 'Billing',     icon: Receipt },
   { to: '/attendance',  label: 'Attendance',  icon: Clock },
   { to: '/approvals',   label: 'Approvals',   icon: Fuel,          superOnly: true },
+  { to: '/payslips',    label: 'Payslips',    icon: FileText,      superOnly: true },
   { to: '/payouts',     label: 'Technician Payout', icon: Wallet,  adminOnly: true },
   { to: '/rates',       label: 'Rate Config', icon: BadgeIndianRupee, adminOnly: true },
   { to: '/reports',     label: 'Reports',     icon: FileBarChart2, adminOnly: true },

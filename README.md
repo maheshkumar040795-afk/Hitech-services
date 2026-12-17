@@ -464,3 +464,16 @@ No SQL to run. The office web app stays in English.
 - **Admin**: all admin screens as before (Rate Config / tariffs, Payout, Reports, Audit, Users, ID Cards, deletes). Checks in / out like staff. Petrol an Admin adds waits for the Super Admin.
 - **Office Staff**: as before; checks in / out; petrol requests wait for the Super Admin.
 - Only the Super Admin can make or change a Super Admin (Users screen + admin-users function).
+
+## Update — Dec 2026 (9): Payslips
+
+New **Payslips** screen (Super Admin only) to make monthly payslips for office staff and admins.
+
+- Pick the month and the person. Fill employee details, earnings and deductions.
+- **Use attendance for LOP** reads the month's attendance (absent days → loss of pay).
+- Payslip shows the Hitech logo and Reyas's signature (taken from the ID card page). **Download PDF** or **Print**.
+- Saving remembers the person's details and salary lines, so next month starts filled. **Copy last month** also works.
+- Company address/phone on the payslip: **Company details** button (saved on that computer).
+- Every create/change/delete is in the Audit Log.
+
+**Supabase:** run `2-Supabase-Setup/update-2026-12-payslips.sql` once in SQL Editor (after the Super Admin STEP1 + STEP2 files). It only adds two new tables; existing data is not touched.
