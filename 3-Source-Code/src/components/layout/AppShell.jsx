@@ -77,7 +77,7 @@ export default function AppShell() {
   const { data: pendingFinance = [] } = usePendingFinance(isAdmin)   // petrol allowance waiting for the admin
   const onlineTechs = useOnlineTechsLive(true)   // who has HT Jobs open right now
   // Office attendance: header pill + "check out too?" when logging out while checked in
-  const { data: att } = useMyAttendance(user?.id)
+  const { data: att } = useMyAttendance(isAdmin ? null : user?.id)   // the admin (founder) is not tracked
   const { checkIn, checkOut } = useAttendanceActions()
   const attSum = att?.ready ? daySummary(att.rows, true) : null
   const handleLogout = async () => {

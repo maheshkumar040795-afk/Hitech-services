@@ -56,12 +56,31 @@ export function useMyAttendance(userId, from = todayIST(), to = todayIST()) {
   })
 }
 
+/** Leave / Holiday marks between two dates: Map day → { kind, note, by_admin } (empty until the SQL is run) */
+export function useMyDayStatus(userId, from, to) {
+  return useQuery({
+    queryKey: ['attendance', 'days', userId, from, to],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('office_day_status').select('*').eq('user_id', userId).gte('day', from).lte('day', to)
+      if (error) return new Map()
+      return new Map(data.map((d) => [d.day, d]))
+    },
+  })
+}
+export const DAY_KIND = {
+  LEAVE: { label: 'Leave', chip: 'bg-sky-100 text-sky-700', cell: 'bg-sky-50 border-sky-200' },
+  HOLIDAY: { label: 'Holiday', chip: 'bg-violet-100 text-violet-700', cell: 'bg-violet-50 border-violet-200' },
+}
+
 export function useAttendanceActions() {
   const qc = useQueryClient()
   const done = () => qc.invalidateQueries({ queryKey: ['attendance'] })
   return {
     checkIn: async () => { const r = await rpc('att_check_in'); done(); return r },
     checkOut: async () => { const r = await rpc('att_check_out'); done(); return r },
+    markDay: async (date, kind, note) => { await rpc('att_mark_day', { p_date: date, p_kind: kind, p_note: note || null }); done() },
+    adminDay: async (userId, date, kind, note) => { const n = await rpc('att_admin_day', { p_user: userId, p_date: date, p_kind: kind, p_note: note || null }); done(); return n },
     refresh: done,
   }
 }

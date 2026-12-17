@@ -451,3 +451,6 @@ No SQL to run. The office web app stays in English.
 - Only **approved** petrol reaches the technician: HT Jobs salary (petrol + net), Technician Payout. Approved money counts in the month it is approved.
 - Technicians → ₹ Finance shows "Waiting for approval" / "Rejected" entries; totals use approved only. Activity Log: asked / approved / rejected.
 - **Edit / remove / resubmit** (run `update-2026-12-petrol-edit.sql`): on the order's ₹ window, the person who asked can *Edit amount* or *Remove* a waiting request, and *Edit & resubmit* a rejected one (goes back to the admin). Approved money: only the admin can change or remove it (remove asks the password).
+- **Leave / Holiday, admin not tracked** (run `update-2026-12-attendance-leave.sql`): attendance is for Staff logins only — the admin (founder) sees only the Office staff view, no check-in pill.
+  Staff mark **Leave** or **Holiday** for today or a later day (Leave / Holiday button, or tap a day on the calendar) and can remove their own mark. A Leave / Holiday day cannot be checked in.
+  Admin: Leave / Holiday / clear for anyone on any day (Edit), or **Holiday for all** staff on the picked date. Month Excel shows Leave / Holiday with the note.
