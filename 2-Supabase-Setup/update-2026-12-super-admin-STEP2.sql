@@ -141,6 +141,24 @@ begin
   return r;
 end $$;
 
+-- 4. Small fix: editing an existing order never trips the duplicate ORDER ID check
+create or replace function public.orders_block_duplicate_id() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_where text;
+begin
+  new.order_id := trim(new.order_id);
+  -- the order upload checks duplicates itself (and updates on a Google Sheet re-read)
+  if coalesce(current_setting('app.bulk_import', true), '') = 'on' then return new; end if;
+  -- editing an order without changing its ORDER ID is always allowed (even for old look-alike IDs)
+  if tg_op = 'UPDATE' and order_id_key(new.order_id) = order_id_key(old.order_id) then return new; end if;
+  select case when is_deleted then 'deleted orders' when job_type = 'REPAIR' then 'Repairs' else 'Installation Orders' end
+    into v_where from orders where order_id_key(order_id) = order_id_key(new.order_id) and id <> new.id limit 1;
+  if found then
+    raise exception 'Order ID % already exists (in %)', new.order_id, v_where using errcode = '23505';
+  end if;
+  return new;
+end $$;
+
 insert into audit_logs(action, entity_type, entity_id, note, actor_id)
 select 'USER_ROLE_CHANGED', 'user', id::text, 'Role changed to SUPER_ADMIN', null from profiles where role::text = 'SUPER_ADMIN';
 
