@@ -41,7 +41,7 @@ function MarkDayModal({ date: d0, current, onClose }) {
     catch (e) { toast(notReadyMsg(e), 'error') } finally { setBusy(false) }
   }
   return (
-    <Modal title="Leave / Holiday" subtitle="Today or a later day. Past days can only be changed by the admin." onClose={onClose}>
+    <Modal title="Leave / Holiday" subtitle="Today or a later day. Past days can only be changed by the Super Admin." onClose={onClose}>
       <div className="space-y-3">
         <Field label="Date"><DateInput className="input" value={date} min={todayIST()} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-2">
@@ -56,7 +56,7 @@ function MarkDayModal({ date: d0, current, onClose }) {
           <button onClick={onClose} className="btn-secondary text-xs">Cancel</button>
           <button disabled={busy} onClick={() => save(kind)} className="btn-primary text-xs">Save</button>
         </div>
-        {current?.by_admin && <p className="text-xs text-violet-700">Set by the admin — ask the admin to change it.</p>}
+        {current?.by_admin && <p className="text-xs text-violet-700">Set by the Super Admin — ask the Super Admin to change it.</p>}
       </div>
     </Modal>
   )
@@ -104,7 +104,7 @@ function TodayCard({ rows, dayMark, onMark }) {
           ) : working
             ? <button disabled={busy} onClick={() => act(checkOut, 'Checked out')} className="w-full py-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-heading font-extrabold text-lg flex items-center justify-center gap-2 shadow-lg shadow-red-600/20 active:scale-[.98] disabled:opacity-60"><LogOut size={20} /> Check out</button>
             : <button disabled={busy} onClick={() => act(checkIn, sum ? 'Checked in again' : 'Checked in — have a good day!')} className="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-extrabold text-lg flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 active:scale-[.98] disabled:opacity-60"><LogIn size={20} /> {sum ? 'Check in again' : 'Check in'}</button>}
-          {!(dayMark && !sum) && <p className="text-[11px] text-slate-400 text-center mt-2">{working ? 'Going for lunch or out? Check out, then check in again.' : 'Only today can be marked. A missed day can be added by the admin.'}</p>}
+          {!(dayMark && !sum) && <p className="text-[11px] text-slate-400 text-center mt-2">{working ? 'Going for lunch or out? Check out, then check in again.' : 'Only today can be marked. A missed day can be added by the Super Admin.'}</p>}
           {!working && !sum && <button onClick={() => onMark(todayIST(), dayMark)} className="w-full mt-2 btn-secondary text-xs justify-center"><Palmtree size={13} /> Leave / Holiday</button>}
         </div>
       </div>
@@ -149,7 +149,7 @@ function MonthCalendar({ month, setMonth, rows, marks = new Map(), onDay }) {
           const missed = !sum && !mark && d < today
           const sunday = new Date(`${d}T00:00:00Z`).getUTCDay() === 0
           return (
-            <button key={d} onClick={() => onDay?.(d, mark)} disabled={!onDay || d < today} title={missed ? 'No attendance — locked. Only the admin can add it.' : ''}
+            <button key={d} onClick={() => onDay?.(d, mark)} disabled={!onDay || d < today} title={missed ? 'No attendance — locked. Only the Super Admin can add it.' : ''}
               className={`relative min-h-[64px] rounded-xl border p-1.5 text-left transition ${d === today ? 'border-brand-400 ring-2 ring-brand-500/20' : 'border-slate-100'}
                 ${future && !mark ? 'opacity-35' : ''} ${mark ? DAY_KIND[mark.kind].cell : sum ? (sum.missedOut ? 'bg-red-50' : 'bg-emerald-50/70') : missed ? (sunday ? 'bg-slate-50' : 'bg-slate-100') : 'bg-white'} ${onDay ? 'hover:border-brand-300' : 'cursor-default'}`}>
               <span className={`text-xs font-bold ${sunday ? 'text-red-500' : 'text-slate-700'}`}>{+d.slice(8)}</span>
@@ -171,12 +171,12 @@ function MonthCalendar({ month, setMonth, rows, marks = new Map(), onDay }) {
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-[11px] text-slate-500">
         <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-emerald-100" /> Present</span>
-        <span className="flex items-center gap-1"><Lock size={11} /> Missed — locked, only admin can add</span>
+        <span className="flex items-center gap-1"><Lock size={11} /> Missed — locked, only Super Admin can add</span>
         <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-100" /> No check-out</span>
         <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-sky-100" /> Leave</span>
         <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-violet-100" /> Holiday</span>
         {onDay && <span>· Tap today or a later day to mark Leave / Holiday</span>}
-        <span className="flex items-center gap-1"><ShieldCheck size={11} className="text-violet-500" /> Added / changed by admin</span>
+        <span className="flex items-center gap-1"><ShieldCheck size={11} className="text-violet-500" /> Added / changed by Super Admin</span>
       </div>
     </div>
   )
@@ -215,7 +215,7 @@ function EditDayModal({ person, date, sessions, mark, onClose }) {
     try { await rpc('att_admin_delete', { p_id: s.id }); setList((l) => l.filter((_, j) => j !== i)); refresh(); toast('Deleted', 'success') } catch (e) { toast(errMsg(e), 'error') }
   }
   return (
-    <Modal title={`${person.name} · ${fmtDate(date)}`} subtitle="Admin only — times are India time. Several rows = check-in again after a break." onClose={onClose}>
+    <Modal title={`${person.name} · ${fmtDate(date)}`} subtitle="Super Admin only — times are India time. Several rows = check-in again after a break." onClose={onClose}>
       <div className="space-y-3">
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-600 mr-1">Not working this day:</span>
@@ -252,7 +252,7 @@ function TeamView() {
   const { data: people = [] } = useQuery({
     queryKey: ['office-people'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('profiles').select('id, name, login, role, is_active').eq('role', 'STAFF').order('name')   // the admin (founder) is not tracked
+      const { data, error } = await supabase.from('profiles').select('id, name, login, role, is_active').in('role', ['ADMIN', 'STAFF']).order('name')   // the Super Admin (founder) is not tracked
       if (error) throw error
       return data.filter((p) => p.is_active)
     },
@@ -330,7 +330,7 @@ function TeamView() {
                   <td className="td">{s ? (s.open && isToday ? <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Working</span> : s.missedOut ? <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">No check-out</span> : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Present</span>)
                     : mk ? <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${DAY_KIND[mk.kind].chip}`}>{DAY_KIND[mk.kind].label}{mk.note ? ` · ${mk.note}` : ''}</span>
                     : <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">{isToday ? 'Not in yet' : 'Absent'}</span>}
-                    {s?.byAdmin && <ShieldCheck size={12} className="inline ml-1 text-violet-500" title="Added / changed by admin" />}</td>
+                    {s?.byAdmin && <ShieldCheck size={12} className="inline ml-1 text-violet-500" title="Added / changed by Super Admin" />}</td>
                   <td className="td tabular-nums">{s ? timeIST(s.first) : '—'}</td>
                   <td className="td tabular-nums">{s && s.last && !s.open ? timeIST(s.last) : '—'}</td>
                   <td className="td tabular-nums font-semibold">{s ? dur(s.workedMin) : '—'}</td>
@@ -362,7 +362,7 @@ export default function AttendancePage() {
       <div className="space-y-4">
         <div>
           <h1 className="text-2xl font-heading font-extrabold text-slate-900 flex items-center gap-2"><Clock size={22} className="text-brand-600" /> Attendance</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Office staff check in / check out and mark Leave or Holiday. Only you (admin) can add or change a past day.</p>
+          <p className="text-sm text-slate-500 mt-0.5">Office staff check in / check out and mark Leave or Holiday. Only you (Super Admin) can add or change a past day.</p>
         </div>
         {error || data?.ready === false ? <div className="card p-6 text-center text-sm text-slate-500">Run <b>{ATT_SQL}</b> in Supabase → SQL Editor, then reload.</div> : <TeamView />}
       </div>

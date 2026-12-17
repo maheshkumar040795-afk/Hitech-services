@@ -83,8 +83,9 @@ export function AuthProvider({ children }) {
   const value = {
     session, user, technician, loading: loading || session === undefined, authError,
     login, logout,
-    isAdmin: user?.role === 'ADMIN',
-    isOffice: user?.role === 'ADMIN' || user?.role === 'STAFF',
+    // Super Admin (founder) = all access. Admin and Office Staff are the same: office staff.
+    isAdmin: user?.role === 'SUPER_ADMIN',
+    isOffice: ['SUPER_ADMIN', 'ADMIN', 'STAFF'].includes(user?.role),
     isTech: user?.role === 'TECHNICIAN',
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

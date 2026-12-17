@@ -137,7 +137,7 @@ export default function AppShell() {
           {(!collapsed || mobile) && <>
             <div className="flex-1 min-w-0">
               <div className="text-white text-xs font-medium truncate">{user?.name}</div>
-              <div className="text-slate-500 text-[10px] truncate">{user?.role === 'ADMIN' ? 'Admin' : 'Office Staff'} · Sign out</div>
+              <div className="text-slate-500 text-[10px] truncate">{user?.role === 'SUPER_ADMIN' ? 'Super Admin' : user?.role === 'ADMIN' ? 'Admin' : 'Office Staff'} · Sign out</div>
             </div>
             <LogOut size={13} className="text-slate-500 group-hover:text-red-400" />
           </>}
@@ -148,7 +148,7 @@ export default function AppShell() {
 
   return (
     <div className="flex h-[100dvh] overflow-hidden">
-      <WelcomeModal name={user?.name} badge={user?.role === 'ADMIN' ? 'Administrator' : 'Office Staff'}
+      <WelcomeModal name={user?.name} badge={user?.role === 'SUPER_ADMIN' ? 'Super Admin' : user?.role === 'ADMIN' ? 'Admin' : 'Office Staff'}
         lines={[
           <><ShieldCheck size={16} className="text-brand-600 flex-shrink-0" /> Signed in to the Hitech Services operations dashboard</>,
           <><CalendarDays size={16} className="text-brand-600 flex-shrink-0" /> Live orders, technicians and reports are ready</>,

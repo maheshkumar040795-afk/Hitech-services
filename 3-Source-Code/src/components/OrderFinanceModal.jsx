@@ -32,7 +32,7 @@ export default function OrderFinanceModal({ order, techName, onClose }) {
     setBusy(true)
     try {
       const r = await request(order.id, v, note.trim())
-      toast(r.status === 'APPROVED' ? `Petrol ${fmtMoney(v)} approved — added to ${techName}'s salary` : `Petrol ${fmtMoney(v)} sent to the admin for approval`, 'success')
+      toast(r.status === 'APPROVED' ? `Petrol ${fmtMoney(v)} approved — added to ${techName}'s salary` : `Petrol ${fmtMoney(v)} sent to the Super Admin for approval`, 'success')
       setNote('')
     } catch (err) {
       toast(/finance_request|PGRST202/.test(`${err?.code} ${err?.message}`) ? `Run ${PETROL_SQL} in Supabase → SQL Editor first` : errMsg(err), 'error')
@@ -49,7 +49,7 @@ export default function OrderFinanceModal({ order, techName, onClose }) {
     if (v <= 0) return toast('Enter the amount', 'error')
     try {
       const r = await update(editing.id, v, editing.note.trim())
-      toast(r.status === 'APPROVED' ? `Saved — ${fmtMoney(v)} approved` : `${fmtMoney(v)} sent again for admin approval`, 'success'); setEditing(null)
+      toast(r.status === 'APPROVED' ? `Saved — ${fmtMoney(v)} approved` : `${fmtMoney(v)} sent again for Super Admin approval`, 'success'); setEditing(null)
     } catch (err) { toast(notSetUp(err) ? 'Run update-2026-12-petrol-edit.sql in Supabase → SQL Editor first' : errMsg(err), 'error') }
   }
   const removeRow = async (r) => {
@@ -76,9 +76,9 @@ export default function OrderFinanceModal({ order, techName, onClose }) {
             </div>
             <button disabled={busy} className="btn-primary w-full justify-center text-sm">
               {busy ? <Loader2 size={14} className="animate-spin" /> : isAdmin ? <Check size={14} /> : <Send size={14} />}
-              {isAdmin ? 'Add & approve' : 'Submit for admin approval'}
+              {isAdmin ? 'Add & approve' : 'Submit for Super Admin approval'}
             </button>
-            {!isAdmin && <p className="text-[11px] text-slate-500">The amount reaches the technician's salary (HT Jobs) only after the admin approves it.</p>}
+            {!isAdmin && <p className="text-[11px] text-slate-500">The amount reaches the technician's salary (HT Jobs) only after the Super Admin approves it.</p>}
           </form>
 
           <div>

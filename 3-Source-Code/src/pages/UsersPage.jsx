@@ -8,8 +8,8 @@ import { useAuth } from '../context/AuthContext'
 import Modal, { Field } from '../components/Modal'
 import { usePasswordConfirm } from '../components/PasswordConfirm'
 
-const ROLE_STYLE = { ADMIN: 'bg-purple-50 text-purple-700', STAFF: 'bg-blue-50 text-blue-700', TECHNICIAN: 'bg-emerald-50 text-emerald-700' }
-const ROLE_LABEL = { ADMIN: 'Admin', STAFF: 'Office Staff', TECHNICIAN: 'Technician' }
+const ROLE_STYLE = { SUPER_ADMIN: 'bg-amber-50 text-amber-800', ADMIN: 'bg-purple-50 text-purple-700', STAFF: 'bg-blue-50 text-blue-700', TECHNICIAN: 'bg-emerald-50 text-emerald-700' }
+const ROLE_LABEL = { SUPER_ADMIN: 'Super Admin', ADMIN: 'Admin', STAFF: 'Office Staff', TECHNICIAN: 'Technician' }
 
 export default function UsersPage() {
   const qc = useQueryClient()
@@ -90,7 +90,7 @@ export default function UsersPage() {
             </Field>
             <Field label="Role" hint="Office Staff: orders, upload, assign, technicians, billing. Admin: also reports, audit log, users, settings.">
               <select className="input" value={form.role} onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))}>
-                <option value="STAFF">Office Staff</option><option value="ADMIN">Admin</option>
+                <option value="STAFF">Office Staff</option><option value="ADMIN">Admin (same as office staff)</option><option value="SUPER_ADMIN">Super Admin (all access)</option>
               </select>
             </Field>
             <div className="flex gap-2 justify-end"><button type="button" onClick={() => setShowCreate(false)} className="btn-secondary text-xs">Cancel</button>
@@ -149,7 +149,7 @@ export default function UsersPage() {
                       ? <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${ROLE_STYLE[u.role]}`}>{ROLE_LABEL[u.role]}</span>
                       : <select disabled={busy} value={u.role} className={`text-[11px] font-semibold px-2 py-1 rounded-lg border-0 ${ROLE_STYLE[u.role]}`}
                           onChange={(e) => run(() => adminAction('update_staff', { user_id: u.id, role: e.target.value }), 'Role updated')}>
-                          <option value="STAFF">Office Staff</option><option value="ADMIN">Admin</option></select>}
+                          <option value="STAFF">Office Staff</option><option value="ADMIN">Admin (same as office staff)</option><option value="SUPER_ADMIN">Super Admin (all access)</option></select>}
                   </td>
                   <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${u.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{u.is_active ? 'Active' : 'Disabled'}</span></td>
                   <td className="px-4 py-3 text-xs text-slate-500">{fmtDate(u.created_at?.slice(0, 10))}</td>

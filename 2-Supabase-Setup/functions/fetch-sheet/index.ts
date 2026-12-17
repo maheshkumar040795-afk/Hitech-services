@@ -6,7 +6,7 @@
 //  asks this function to fetch it instead.
 //
 //  POST JSON body { sheet_id, gid? }  →  the sheet as .xlsx bytes
-//  Only logged-in office users (ADMIN / STAFF) can call it, and it can only read
+//  Only logged-in office users (SUPER_ADMIN / ADMIN / STAFF) can call it, and it can only read
 //  docs.google.com spreadsheets shared as "Anyone with the link".
 //
 //  Deploy:  Supabase Dashboard → Edge Functions → Deploy new function → name "fetch-sheet"
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     const { data: { user: caller }, error: authErr } = await admin.auth.getUser(token)
     if (authErr || !caller) return json({ error: 'Please log in again' }, 401)
     const { data: me } = await admin.from('profiles').select('role, is_active').eq('id', caller.id).maybeSingle()
-    if (!me || !me.is_active || !['ADMIN', 'STAFF'].includes(me.role)) return json({ error: 'Office access required' }, 403)
+    if (!me || !me.is_active || !['SUPER_ADMIN', 'ADMIN', 'STAFF'].includes(me.role)) return json({ error: 'Office access required' }, 403)
 
     // ── Which sheet? Only an id is accepted, never a free URL ─────────────
     const body = await req.json().catch(() => ({}))

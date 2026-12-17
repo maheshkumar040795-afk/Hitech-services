@@ -116,7 +116,7 @@ export default function SettingsPage() {
       <div className="card p-5 flex items-center gap-4">
         <div className="w-14 h-14 rounded-2xl bg-brand-600 flex items-center justify-center text-white font-bold text-xl">{user?.name?.[0]?.toUpperCase()}</div>
         <div><p className="font-bold text-slate-900">{user?.name}</p><p className="text-sm text-slate-500">{user?.login}</p>
-          <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700">{user?.role === 'ADMIN' ? 'Admin' : 'Office Staff'}</span></div>
+          <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700">{user?.role === 'SUPER_ADMIN' ? 'Super Admin' : user?.role === 'ADMIN' ? 'Admin' : 'Office Staff'}</span></div>
       </div>
 
       <Section title="Change my password" icon={Shield}>

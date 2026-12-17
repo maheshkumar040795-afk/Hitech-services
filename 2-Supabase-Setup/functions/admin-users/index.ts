@@ -1,11 +1,11 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  Edge Function: admin-users
 //  Creating logins needs the secret service-role key, which must never be in the
-//  browser. So the web app calls this function, it checks the caller is an ADMIN,
+//  browser. So the web app calls this function, it checks the caller is the SUPER ADMIN,
 //  then does the privileged work.
 //
 //  Actions (POST JSON body { action, ... }):
-//    create_staff        { name, email, password, role: 'ADMIN' | 'STAFF' }
+//    create_staff        { name, email, password, role: 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' }
 //    update_staff        { user_id, name?, role? }
 //    set_tech_login      { technician_id, password }   create OR reset technician app login
 //    set_password        { user_id, password }
@@ -44,12 +44,12 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
-    // ── Who is calling? Must be an active ADMIN ───────────────────────────
+    // ── Who is calling? Must be the active SUPER ADMIN (Admin = office staff) ──
     const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
     const { data: { user: caller }, error: authErr } = await admin.auth.getUser(token)
     if (authErr || !caller) throw new HttpError(401, 'Please log in again')
     const { data: me } = await admin.from('profiles').select('id, role, is_active').eq('id', caller.id).maybeSingle()
-    if (!me || !me.is_active || me.role !== 'ADMIN') throw new HttpError(403, 'Admin access required')
+    if (!me || !me.is_active || me.role !== 'SUPER_ADMIN') throw new HttpError(403, 'Super Admin access required')
 
     const body = await req.json().catch(() => ({}))
     const audit = (action: string, entityId: string, note: string, newValue: unknown = null) =>
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       case 'create_staff': {
         const name = String(body.name ?? '').trim()
         const email = String(body.email ?? '').trim().toLowerCase()
-        const role = body.role === 'ADMIN' ? 'ADMIN' : 'STAFF'
+        const role = ['SUPER_ADMIN', 'ADMIN'].includes(body.role) ? body.role : 'STAFF'
         if (name.length < 2) bad('Name is required')
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) bad('Valid email is required')
         if (email.endsWith('@' + TECH_EMAIL_DOMAIN)) bad('This email domain is reserved for technicians')
@@ -86,8 +86,8 @@ Deno.serve(async (req) => {
         const patch: Record<string, unknown> = {}
         if (body.name) patch.name = String(body.name).trim()
         if (body.role) {
-          if (!['ADMIN', 'STAFF'].includes(body.role)) bad('Invalid role')
-          if (body.user_id === caller.id && body.role !== 'ADMIN') bad('You cannot remove your own admin access')
+          if (!['SUPER_ADMIN', 'ADMIN', 'STAFF'].includes(body.role)) bad('Invalid role')
+          if (body.user_id === caller.id && body.role !== 'SUPER_ADMIN') bad('You cannot remove your own Super Admin access')
           patch.role = body.role
         }
         const { data: target } = await admin.from('profiles').select('role').eq('id', body.user_id).maybeSingle()

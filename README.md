@@ -454,3 +454,12 @@ No SQL to run. The office web app stays in English.
 - **Leave / Holiday, admin not tracked** (run `update-2026-12-attendance-leave.sql`): attendance is for Staff logins only — the admin (founder) sees only the Office staff view, no check-in pill.
   Staff mark **Leave** or **Holiday** for today or a later day (Leave / Holiday button, or tap a day on the calendar) and can remove their own mark. A Leave / Holiday day cannot be checked in.
   Admin: Leave / Holiday / clear for anyone on any day (Edit), or **Holiday for all** staff on the picked date. Month Excel shows Leave / Holiday with the note.
+
+## Update — Dec 2026 (8): Super Admin
+
+1. Supabase → SQL Editor → run `update-2026-12-super-admin-STEP1.sql`, then in a **new query** `update-2026-12-super-admin-STEP2.sql`.
+2. Supabase → Edge Functions → **admin-users** → Code → paste `functions/admin-users/index.ts` → Deploy; same for **fetch-sheet** (`functions/fetch-sheet/index.ts`).
+
+- **Super Admin** (Reyas, founder): all access — Users, Rate Config, Payout, Reports, Audit, ID Cards, deletes, **petrol approve / reject**, everyone's attendance. Not tracked in attendance.
+- **Admin** and **Office Staff** are the same: office staff screens only; both check in / out and mark Leave / Holiday.
+- Users screen: roles Office Staff / Admin (same as office staff) / Super Admin (all access).
