@@ -1,21 +1,24 @@
 import { useState } from 'react'
-import { Fuel, Send, Check, X, Loader2, AlertTriangle, Clock } from 'lucide-react'
+import { Fuel, Send, Check, X, Loader2, AlertTriangle, Clock, Pencil, Trash2, RotateCcw } from 'lucide-react'
 import { errMsg } from '../lib/supabase'
 import { fmtMoney, fmtDate, fmtDateTime } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import Modal, { Field } from './Modal'
 import { useOrderFinance, useFinanceActions, STATUS_CHIP, PETROL_SQL } from '../lib/financeRequests'
+import { usePasswordConfirm } from './PasswordConfirm'
 
 /**
  * Orders → ₹ on an order: ask a petrol allowance for the order's technician.
  * Office staff → waits for admin approval. Admin → approved at once; admin can also approve / reject here.
  */
 export default function OrderFinanceModal({ order, techName, onClose }) {
-  const { isAdmin } = useAuth()
+  const { isAdmin, user } = useAuth()
+  const askPassword = usePasswordConfirm()
   const { toast } = useToast()
   const { data, isLoading } = useOrderFinance(order.id)
-  const { request, decide } = useFinanceActions()
+  const { request, decide, update, remove } = useFinanceActions()
+  const [editing, setEditing] = useState(null)   // { id, amount, note }
   const [amount, setAmount] = useState('200')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -40,6 +43,22 @@ export default function OrderFinanceModal({ order, techName, onClose }) {
     try { await decide([r.id], approve, reason.trim()); toast(approve ? 'Approved — added to the technician\'s salary' : 'Rejected', 'success'); setRejecting(null); setReason('') }
     catch (err) { toast(errMsg(err), 'error') }
   }
+  const notSetUp = (err) => /finance_update_request|finance_remove_request|PGRST202/.test(`${err?.code} ${err?.message}`)
+  const saveEdit = async () => {
+    const v = Math.round((parseFloat(editing.amount) || 0) * 100) / 100
+    if (v <= 0) return toast('Enter the amount', 'error')
+    try {
+      const r = await update(editing.id, v, editing.note.trim())
+      toast(r.status === 'APPROVED' ? `Saved — ${fmtMoney(v)} approved` : `${fmtMoney(v)} sent again for admin approval`, 'success'); setEditing(null)
+    } catch (err) { toast(notSetUp(err) ? 'Run update-2026-12-petrol-edit.sql in Supabase → SQL Editor first' : errMsg(err), 'error') }
+  }
+  const removeRow = async (r) => {
+    const msg = `${fmtMoney(r.amount)} petrol allowance for this order will be removed${r.status === 'APPROVED' ? ' and taken out of the technician\'s salary' : ''}.`
+    const ok = r.status === 'APPROVED' ? await askPassword({ title: 'Remove approved petrol?', message: msg }) : confirm(`Remove this request? ${msg}`)
+    if (!ok) return
+    try { await remove(r.id); toast('Removed', 'success') } catch (err) { toast(notSetUp(err) ? 'Run update-2026-12-petrol-edit.sql in Supabase → SQL Editor first' : errMsg(err), 'error') }
+  }
+  const canChange = (r) => isAdmin || (r.created_by === user?.id && r.status !== 'APPROVED')
   const rows = data?.rows || []
   return (
     <Modal title={`Petrol allowance · ${order.order_id}`} subtitle={`${order.customer_name || ''}${order.location ? ` · ${order.location}` : ''}`} onClose={onClose}>
@@ -78,6 +97,23 @@ export default function OrderFinanceModal({ order, techName, onClose }) {
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">{r.note ? `${r.note} · ` : ''}asked by {r.creator?.name || '—'}{r.decided_at ? ` · ${r.status === 'APPROVED' ? 'approved' : 'rejected'} by ${r.decider?.name || 'admin'} ${fmtDateTime(r.decided_at)}` : ''}</p>
                       {r.reject_reason && <p className="text-xs text-red-600">Reason: {r.reject_reason}</p>}
+                      {editing?.id === r.id ? (
+                        <div className="mt-2 rounded-xl bg-slate-50 border border-slate-200 p-2 space-y-2">
+                          <div className="grid grid-cols-[110px_1fr] gap-2">
+                            <input type="number" min="1" className="input py-1.5 text-sm" value={editing.amount} onChange={(e) => setEditing({ ...editing, amount: e.target.value })} autoFocus />
+                            <input className="input py-1.5 text-sm" placeholder="Note" value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} />
+                          </div>
+                          <div className="flex gap-2">
+                            <button onClick={saveEdit} className="btn-primary text-xs py-1.5">{isAdmin ? <><Check size={12} /> Save &amp; approve</> : <><RotateCcw size={12} /> Save &amp; resubmit</>}</button>
+                            <button onClick={() => setEditing(null)} className="btn-secondary text-xs py-1.5">Cancel</button>
+                          </div>
+                        </div>
+                      ) : canChange(r) && (
+                        <div className="flex gap-3 mt-1.5">
+                          <button onClick={() => setEditing({ id: r.id, amount: String(Number(r.amount)), note: r.note || '' })} className="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1"><Pencil size={11} /> {r.status === 'REJECTED' ? 'Edit & resubmit' : 'Edit amount'}</button>
+                          <button onClick={() => removeRow(r)} className="text-xs font-semibold text-red-600 hover:underline flex items-center gap-1"><Trash2 size={11} /> Remove</button>
+                        </div>
+                      )}
                       {isAdmin && r.status === 'PENDING' && (rejecting === r.id ? (
                         <div className="flex gap-2 mt-2">
                           <input className="input py-1.5 text-xs flex-1" placeholder="Reason for rejecting" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />

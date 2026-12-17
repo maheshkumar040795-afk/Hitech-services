@@ -59,5 +59,7 @@ export function useFinanceActions() {
   return {
     request: async (orderId, amount, note) => { const r = await rpc('finance_request', { p_order: orderId, p_amount: amount, p_note: note || null }); done(); return r },
     decide: async (ids, approve, reason) => { const n = await rpc('finance_decide', { p_ids: ids, p_approve: approve, p_reason: reason || null }); done(); return n },
+    update: async (id, amount, note) => { const r = await rpc('finance_update_request', { p_id: id, p_amount: amount, p_note: note || null }); done(); return r },
+    remove: async (id) => { await rpc('finance_remove_request', { p_id: id }); done() },
   }
 }

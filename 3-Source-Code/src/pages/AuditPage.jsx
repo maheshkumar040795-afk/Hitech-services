@@ -27,6 +27,8 @@ const ACTION_META = {
   FINANCE_REQUESTED: ['Petrol asked (waiting)', 'bg-amber-100 text-amber-800'],
   FINANCE_APPROVED: ['Petrol approved', 'bg-emerald-100 text-emerald-700'],
   FINANCE_REJECTED: ['Petrol rejected', 'bg-red-100 text-red-700'],
+  FINANCE_RESUBMITTED: ['Petrol changed & resubmitted', 'bg-amber-100 text-amber-800'],
+  FINANCE_EDITED: ['Petrol changed by admin', 'bg-violet-100 text-violet-700'],
   USER_DELETED: ['Login deleted', 'bg-red-100 text-red-700'],
   FINANCE_ADDED: ['Finance added', 'bg-sky-100 text-sky-700'],
   FINANCE_DELETED: ['Finance deleted', 'bg-rose-100 text-rose-700'],
