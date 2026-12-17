@@ -83,8 +83,9 @@ export function AuthProvider({ children }) {
   const value = {
     session, user, technician, loading: loading || session === undefined, authError,
     login, logout,
-    // Super Admin (founder) = all access. Admin and Office Staff are the same: office staff.
-    isAdmin: user?.role === 'SUPER_ADMIN',
+    // Admin = admin screens as before. Super Admin (founder) = everything + petrol approvals + attendance of everyone.
+    isAdmin: user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN',
+    isSuperAdmin: user?.role === 'SUPER_ADMIN',
     isOffice: ['SUPER_ADMIN', 'ADMIN', 'STAFF'].includes(user?.role),
     isTech: user?.role === 'TECHNICIAN',
   }

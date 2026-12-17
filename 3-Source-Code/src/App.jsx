@@ -41,12 +41,13 @@ function Splash({ text = 'Loading…' }) {
 }
 
 /** Office pages: ADMIN + STAFF. Technicians are sent to their mobile app. */
-function OfficeRoute({ children, adminOnly = false }) {
-  const { user, loading, isTech, isAdmin } = useAuth()
+function OfficeRoute({ children, adminOnly = false, superOnly = false }) {
+  const { user, loading, isTech, isAdmin, isSuperAdmin } = useAuth()
   if (loading) return <Splash text="Loading Hitech Services…" />
   if (!user) return <Navigate to="/login" replace />
   if (isTech) return <Navigate to="/tech" replace />
   if (adminOnly && !isAdmin) return <Navigate to="/" replace />
+  if (superOnly && !isSuperAdmin) return <Navigate to="/" replace />
   return children
 }
 
@@ -110,7 +111,7 @@ function AppRoutes() {
         <Route path="users" element={<OfficeRoute adminOnly><UsersPage /></OfficeRoute>} />
         <Route path="id-cards" element={<OfficeRoute adminOnly><IdCardsPage /></OfficeRoute>} />
         <Route path="rates" element={<OfficeRoute adminOnly><RatesPage /></OfficeRoute>} />
-        <Route path="approvals" element={<OfficeRoute adminOnly><ApprovalsPage /></OfficeRoute>} />
+        <Route path="approvals" element={<OfficeRoute superOnly><ApprovalsPage /></OfficeRoute>} />
         <Route path="payouts" element={<OfficeRoute adminOnly><PayoutPage /></OfficeRoute>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -25,7 +25,7 @@ const NAV_ITEMS = [
   { to: '/technicians', label: 'Technicians', icon: Wrench },
   { to: '/billing',     label: 'Billing',     icon: Receipt },
   { to: '/attendance',  label: 'Attendance',  icon: Clock },
-  { to: '/approvals',   label: 'Approvals',   icon: Fuel,          adminOnly: true },
+  { to: '/approvals',   label: 'Approvals',   icon: Fuel,          superOnly: true },
   { to: '/payouts',     label: 'Technician Payout', icon: Wallet,  adminOnly: true },
   { to: '/rates',       label: 'Rate Config', icon: BadgeIndianRupee, adminOnly: true },
   { to: '/reports',     label: 'Reports',     icon: FileBarChart2, adminOnly: true },
@@ -41,7 +41,7 @@ function greeting() {
 }
 
 export default function AppShell() {
-  const { user, logout, isAdmin } = useAuth()
+  const { user, logout, isAdmin, isSuperAdmin } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const qc = useQueryClient()
@@ -74,10 +74,10 @@ export default function AppShell() {
     seenResets.current = ids
   }, [pinResets, toast])
 
-  const { data: pendingFinance = [] } = usePendingFinance(isAdmin)   // petrol allowance waiting for the admin
+  const { data: pendingFinance = [] } = usePendingFinance(isSuperAdmin)   // petrol allowance waiting for the admin
   const onlineTechs = useOnlineTechsLive(true)   // who has HT Jobs open right now
   // Office attendance: header pill + "check out too?" when logging out while checked in
-  const { data: att } = useMyAttendance(isAdmin ? null : user?.id)   // the admin (founder) is not tracked
+  const { data: att } = useMyAttendance(isSuperAdmin ? null : user?.id)   // the Super Admin (founder) is not tracked
   const { checkIn, checkOut } = useAttendanceActions()
   const attSum = att?.ready ? daySummary(att.rows, true) : null
   const handleLogout = async () => {
@@ -86,7 +86,7 @@ export default function AppShell() {
     }
     await logout(); navigate('/login')
   }
-  const items = NAV_ITEMS.filter((i) => !i.adminOnly || isAdmin)
+  const items = NAV_ITEMS.filter((i) => (!i.adminOnly || isAdmin) && (!i.superOnly || isSuperAdmin))
 
   const Sidebar = ({ mobile = false }) => (
     <aside className={`noise relative flex flex-col h-full overflow-hidden bg-gradient-to-b from-ink-900 via-ink-900 to-ink-950 ${mobile ? 'w-64' : collapsed ? 'w-16' : 'w-[var(--sidebar-w)]'} transition-[width] duration-300 flex-shrink-0`}>
@@ -155,7 +155,7 @@ export default function AppShell() {
           ...(pendingFinance.length ? [<><Fuel size={16} className="text-amber-600 flex-shrink-0" /> {pendingFinance.length} petrol allowance request{pendingFinance.length > 1 ? 's' : ''} waiting for approval</>] : []),
           ...(pinResets.length ? [<><KeyIcon size={16} className="text-amber-600 flex-shrink-0" /> {pinResets.length} technician{pinResets.length > 1 ? 's' : ''} asked for a new PIN</>] : []),
         ]} closeLabel="Go to dashboard" />
-      {isAdmin && <ApprovalAlert pending={pendingFinance} />}
+      {isSuperAdmin && <ApprovalAlert pending={pendingFinance} />}
       <div className="hidden lg:flex"><Sidebar /></div>
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">

@@ -460,6 +460,7 @@ No SQL to run. The office web app stays in English.
 1. Supabase → SQL Editor → run `update-2026-12-super-admin-STEP1.sql`, then in a **new query** `update-2026-12-super-admin-STEP2.sql`.
 2. Supabase → Edge Functions → **admin-users** → Code → paste `functions/admin-users/index.ts` → Deploy; same for **fetch-sheet** (`functions/fetch-sheet/index.ts`).
 
-- **Super Admin** (Reyas, founder): all access — Users, Rate Config, Payout, Reports, Audit, ID Cards, deletes, **petrol approve / reject**, everyone's attendance. Not tracked in attendance.
-- **Admin** and **Office Staff** are the same: office staff screens only; both check in / out and mark Leave / Holiday.
-- Users screen: roles Office Staff / Admin (same as office staff) / Super Admin (all access).
+- **Super Admin** (Reyas, founder): everything + **petrol approve / reject** (Approvals, pop-up) + **everyone's attendance** (Office staff view, add / edit, Leave / Holiday, Holiday for all). Not tracked in attendance.
+- **Admin**: all admin screens as before (Rate Config / tariffs, Payout, Reports, Audit, Users, ID Cards, deletes). Checks in / out like staff. Petrol an Admin adds waits for the Super Admin.
+- **Office Staff**: as before; checks in / out; petrol requests wait for the Super Admin.
+- Only the Super Admin can make or change a Super Admin (Users screen + admin-users function).

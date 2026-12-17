@@ -90,7 +90,7 @@ export default function UsersPage() {
             </Field>
             <Field label="Role" hint="Office Staff: orders, upload, assign, technicians, billing. Admin: also reports, audit log, users, settings.">
               <select className="input" value={form.role} onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))}>
-                <option value="STAFF">Office Staff</option><option value="ADMIN">Admin (same as office staff)</option><option value="SUPER_ADMIN">Super Admin (all access)</option>
+                <option value="STAFF">Office Staff</option><option value="ADMIN">Admin</option>{me?.role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Super Admin (all access + approvals)</option>}
               </select>
             </Field>
             <div className="flex gap-2 justify-end"><button type="button" onClick={() => setShowCreate(false)} className="btn-secondary text-xs">Cancel</button>
@@ -145,11 +145,11 @@ export default function UsersPage() {
                     <span className="text-sm font-semibold text-slate-800">{u.name}{u.id === me.id && <span className="text-xs text-slate-400 font-normal"> (you)</span>}</span></div></td>
                   <td className="px-4 py-3 text-xs text-slate-600 font-mono">{u.login}</td>
                   <td className="px-4 py-3">
-                    {u.role === 'TECHNICIAN' || u.id === me.id
+                    {u.role === 'TECHNICIAN' || u.id === me.id || (u.role === 'SUPER_ADMIN' && me?.role !== 'SUPER_ADMIN')
                       ? <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${ROLE_STYLE[u.role]}`}>{ROLE_LABEL[u.role]}</span>
                       : <select disabled={busy} value={u.role} className={`text-[11px] font-semibold px-2 py-1 rounded-lg border-0 ${ROLE_STYLE[u.role]}`}
                           onChange={(e) => run(() => adminAction('update_staff', { user_id: u.id, role: e.target.value }), 'Role updated')}>
-                          <option value="STAFF">Office Staff</option><option value="ADMIN">Admin (same as office staff)</option><option value="SUPER_ADMIN">Super Admin (all access)</option></select>}
+                          <option value="STAFF">Office Staff</option><option value="ADMIN">Admin</option>{me?.role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Super Admin (all access + approvals)</option>}</select>}
                   </td>
                   <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${u.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{u.is_active ? 'Active' : 'Disabled'}</span></td>
                   <td className="px-4 py-3 text-xs text-slate-500">{fmtDate(u.created_at?.slice(0, 10))}</td>

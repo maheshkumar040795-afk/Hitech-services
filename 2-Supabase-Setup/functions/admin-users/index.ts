@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  Edge Function: admin-users
 //  Creating logins needs the secret service-role key, which must never be in the
-//  browser. So the web app calls this function, it checks the caller is the SUPER ADMIN,
+//  browser. So the web app calls this function, it checks the caller is an ADMIN or SUPER ADMIN,
 //  then does the privileged work.
 //
 //  Actions (POST JSON body { action, ... }):
@@ -44,12 +44,13 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
-    // ── Who is calling? Must be the active SUPER ADMIN (Admin = office staff) ──
+    // ── Who is calling? Must be an active ADMIN or SUPER ADMIN ─────────────
     const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
     const { data: { user: caller }, error: authErr } = await admin.auth.getUser(token)
     if (authErr || !caller) throw new HttpError(401, 'Please log in again')
     const { data: me } = await admin.from('profiles').select('id, role, is_active').eq('id', caller.id).maybeSingle()
-    if (!me || !me.is_active || me.role !== 'SUPER_ADMIN') throw new HttpError(403, 'Super Admin access required')
+    if (!me || !me.is_active || !['ADMIN', 'SUPER_ADMIN'].includes(me.role)) throw new HttpError(403, 'Admin access required')
+    const isSuper = me.role === 'SUPER_ADMIN'
 
     const body = await req.json().catch(() => ({}))
     const audit = (action: string, entityId: string, note: string, newValue: unknown = null) =>
@@ -59,12 +60,22 @@ Deno.serve(async (req) => {
       if (typeof pw !== 'string' || pw.length < 6) bad('Password / PIN must be at least 6 characters')
     }
 
+    // Only the Super Admin can touch the Super Admin's own login (role, password, active)
+    if (body.user_id && !isSuper) {
+      const { data: t } = await admin.from('profiles').select('role').eq('id', body.user_id).maybeSingle()
+      if (t?.role === 'SUPER_ADMIN') throw new HttpError(403, 'Only the Super Admin can change a Super Admin')
+    }
+    if (Array.isArray(body.user_ids) && !isSuper) {
+      const { data: ts } = await admin.from('profiles').select('role').in('id', body.user_ids)
+      if ((ts ?? []).some((t: { role: string }) => t.role === 'SUPER_ADMIN')) throw new HttpError(403, 'Only the Super Admin can change a Super Admin')
+    }
+
     switch (body.action) {
       // ── Office user ───────────────────────────────────────────────────────
       case 'create_staff': {
         const name = String(body.name ?? '').trim()
         const email = String(body.email ?? '').trim().toLowerCase()
-        const role = ['SUPER_ADMIN', 'ADMIN'].includes(body.role) ? body.role : 'STAFF'
+        const role = body.role === 'SUPER_ADMIN' && isSuper ? 'SUPER_ADMIN' : body.role === 'ADMIN' ? 'ADMIN' : 'STAFF'
         if (name.length < 2) bad('Name is required')
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) bad('Valid email is required')
         if (email.endsWith('@' + TECH_EMAIL_DOMAIN)) bad('This email domain is reserved for technicians')
@@ -87,12 +98,14 @@ Deno.serve(async (req) => {
         if (body.name) patch.name = String(body.name).trim()
         if (body.role) {
           if (!['SUPER_ADMIN', 'ADMIN', 'STAFF'].includes(body.role)) bad('Invalid role')
-          if (body.user_id === caller.id && body.role !== 'SUPER_ADMIN') bad('You cannot remove your own Super Admin access')
+          if (body.role === 'SUPER_ADMIN' && !isSuper) bad('Only the Super Admin can make a Super Admin')
+          if (body.user_id === caller.id && body.role !== me.role) bad('You cannot change your own role')
           patch.role = body.role
         }
         const { data: target } = await admin.from('profiles').select('role').eq('id', body.user_id).maybeSingle()
         if (!target) bad('User not found')
         if (target!.role === 'TECHNICIAN' && patch.role) bad('Technician role cannot be changed here')
+        if (target!.role === 'SUPER_ADMIN' && !isSuper) bad('Only the Super Admin can change a Super Admin')
         const { error } = await admin.from('profiles').update(patch).eq('id', body.user_id)
         if (error) bad(error.message)
         if (patch.role) await audit('USER_ROLE_CHANGED', body.user_id, `Role changed to ${patch.role}`, patch)

@@ -350,7 +350,7 @@ function TeamView() {
 }
 
 export default function AttendancePage() {
-  const { user, isAdmin } = useAuth()
+  const { user, isSuperAdmin: isAdmin } = useAuth()   // Super Admin: everyone's attendance; Admin + Staff: their own
   const [month, setMonth] = useState(monthStart(todayIST()))
   const { data, isLoading, error } = useMyAttendance(user?.id, month, monthEnd(month) > todayIST() ? todayIST() : monthEnd(month))
   const { data: today } = useMyAttendance(user?.id)

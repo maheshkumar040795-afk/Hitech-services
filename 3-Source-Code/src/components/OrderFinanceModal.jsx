@@ -13,7 +13,7 @@ import { usePasswordConfirm } from './PasswordConfirm'
  * Office staff → waits for admin approval. Admin → approved at once; admin can also approve / reject here.
  */
 export default function OrderFinanceModal({ order, techName, onClose }) {
-  const { isAdmin, user } = useAuth()
+  const { isSuperAdmin: isAdmin, user } = useAuth()   // only the Super Admin approves
   const askPassword = usePasswordConfirm()
   const { toast } = useToast()
   const { data, isLoading } = useOrderFinance(order.id)
